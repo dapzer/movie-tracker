@@ -322,6 +322,7 @@ export class MediaDetailsService implements OnModuleInit {
             genres,
             status: en.details.status,
             releaseDate: en.details.release_date || en.details.first_air_date,
+            duration: en.details.runtime || en.details.episode_run_time?.[0],
             ru: convertMediaDetailsToMediaDetailsInfo(ru),
             en: convertMediaDetailsToMediaDetailsInfo(en),
           })
@@ -334,6 +335,7 @@ export class MediaDetailsService implements OnModuleInit {
             genres,
             status: en.details.status,
             releaseDate: en.details.release_date || en.details.first_air_date,
+            duration: en.details.runtime,
             ru: convertMediaDetailsToMediaDetailsInfo(ru),
             en: convertMediaDetailsToMediaDetailsInfo(en),
           })

@@ -71,6 +71,7 @@ export class DrizzleMediaReviewRepository implements MediaReviewRepositoryInterf
       status: data.status,
       genres: data.genres,
       releaseDate: data.releaseDate,
+      duration: data.duration ?? undefined,
       en: data.en as unknown as MediaDetailsInfoType,
       ru: data.ru as unknown as MediaDetailsInfoType,
       createdAt: data.createdAt,

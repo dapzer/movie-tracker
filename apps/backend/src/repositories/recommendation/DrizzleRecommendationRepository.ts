@@ -36,6 +36,7 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
       mediaType: MediaTypeEnum[row.mediaType.toUpperCase() as keyof typeof MediaTypeEnum],
       score: row.score ? Number(row.score) : 0,
       releaseDate: row.releaseDate || undefined,
+      duration: row.duration ?? undefined,
       status: row.status,
       genres: row.genres,
       en: row.en,

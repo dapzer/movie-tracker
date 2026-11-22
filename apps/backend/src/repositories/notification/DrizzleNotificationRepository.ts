@@ -34,6 +34,7 @@ interface NotificationRawResult {
   mediaDetails_score: string | number | null
   mediaDetails_status: string | null
   mediaDetails_releaseDate: string | null
+  mediaDetails_duration: number | null
   mediaDetails_genres: number[] | null
   mediaDetails_en: unknown | null
   mediaDetails_ru: unknown | null
@@ -53,6 +54,7 @@ export class DrizzleNotificationRepository implements NotificationRepositoryInte
       mediaType: data.mediaDetails_mediaType as MediaTypeEnum,
       score: data.mediaDetails_score ? Number(data.mediaDetails_score) : 0,
       releaseDate: data.mediaDetails_releaseDate || undefined,
+      duration: data.mediaDetails_duration ?? undefined,
       en: data.mediaDetails_en as MediaDetailsInfoType,
       ru: data.mediaDetails_ru as MediaDetailsInfoType,
       genres: data.mediaDetails_genres,
@@ -210,6 +212,7 @@ export class DrizzleNotificationRepository implements NotificationRepositoryInte
                 md.score      as "mediaDetails_score",
                 md.genres     as "mediaDetails_genres",
                 md.release_date as "mediaDetails_releaseDate",
+                md.duration     as "mediaDetails_duration",
                 md.status     as "mediaDetails_status",
                 md.en         as "mediaDetails_en",
                md.ru         as "mediaDetails_ru",

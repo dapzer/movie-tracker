@@ -6,6 +6,7 @@ export interface MediaDetailsType {
   mediaType: MediaTypeEnum
   score: number
   releaseDate?: string
+  duration?: number
   en: MediaDetailsInfoType
   ru: MediaDetailsInfoType
   genres: MediaDetailsGenres
@@ -16,12 +17,13 @@ export interface MediaDetailsType {
 
 export type MediaDetailsGenres = Array<number>
 
-export type MediaDetailsCreateBodyType = Pick<MediaDetailsType, "mediaId" | "mediaType" | "genres" | "score" | "status" | "releaseDate" | "en" | "ru">
-export type MediaDetailsUpdateBodyType = Pick<MediaDetailsType, "genres" | "score" | "status" | "releaseDate" | "en" | "ru">
+export type MediaDetailsCreateBodyType = Pick<MediaDetailsType, "mediaId" | "mediaType" | "genres" | "score" | "status" | "releaseDate" | "duration" | "en" | "ru">
+export type MediaDetailsUpdateBodyType = Pick<MediaDetailsType, "genres" | "score" | "status" | "releaseDate" | "duration" | "en" | "ru">
 
 export interface MediaDetailsInfoType {
   title: string
   originalTitle: string
+  overview: string
   poster: string
   seasons?: MediaDetailsInfoSeasonType[]
 }

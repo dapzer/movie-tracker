@@ -68,6 +68,7 @@ export class DrizzleMediaRatingRepository implements MediaRatingRepositoryInterf
       mediaId: data.mediaId,
       score: data.score ? Number(data.score) : 0,
       releaseDate: data.releaseDate || undefined,
+      duration: data.duration ?? undefined,
       ru: ruMediaDetails,
       en: enMediaDetails,
       status: data.status,

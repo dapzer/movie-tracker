@@ -109,6 +109,7 @@ export const mediaDetails = pgTable("media_details", {
   score: numeric({ precision: 65, scale: 30 }),
   status: text(),
   releaseDate: text("release_date"),
+  duration: integer(),
   genres: integer().array().default([]).notNull().$type<MediaDetailsGenres>(),
   en: jsonb().notNull().$type<MediaDetailsInfoType>(),
   ru: jsonb().notNull().$type<MediaDetailsInfoType>(),

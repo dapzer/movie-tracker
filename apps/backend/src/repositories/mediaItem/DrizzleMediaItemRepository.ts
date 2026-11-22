@@ -58,6 +58,7 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
             mediaId: args.mediaDetails.mediaId,
             score: args.mediaDetails.score ? Number(args.mediaDetails.score) : 0,
             releaseDate: args.mediaDetails.releaseDate || undefined,
+            duration: args.mediaDetails.duration ?? undefined,
             status: args.mediaDetails.status,
             genres: args.mediaDetails.genres,
             ru: args.mediaDetails.ru,
