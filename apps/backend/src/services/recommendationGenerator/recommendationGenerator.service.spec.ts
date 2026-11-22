@@ -93,7 +93,7 @@ describe("RecommendationGeneratorService", () => {
         }
       }
     }
-    assert.equal(schema.properties.recommendations.minItems, 2)
+    assert.equal(schema.properties.recommendations.minItems, 0)
     assert.equal(schema.properties.recommendations.maxItems, 4)
     assert.deepEqual(schema.properties.recommendations.items.properties.mediaType.enum, ["movie", "tv"])
   })
@@ -247,11 +247,55 @@ describe("RecommendationGeneratorService", () => {
     )
   })
 
-  it("fails without returning partial results after repeated invalid output", async () => {
+  it("keeps valid results and requests only a small top-up for missing items", async () => {
+    const calls: Array<Record<string, unknown>> = []
+    const initial = Array.from({ length: 9 }, (_, index) => recommendation({
+      title: `Initial ${index + 1}`,
+      releaseYear: 2000 + index,
+    }))
+    const topUp = recommendation({ title: "Top-up", releaseYear: 2020 })
     const provider = createProvider([
-      { recommendations: [recommendation()] },
-      { recommendations: [recommendation()] },
-    ])
+      { recommendations: initial },
+      { recommendations: [topUp] },
+    ], calls)
+    const service = new RecommendationGeneratorService(provider)
+
+    const result = await service.generate({ items: sourceItems, count: 10 })
+
+    assert.deepEqual(result, [...initial, topUp])
+    const generationCalls = calls.filter(call => call.schemaName === "media_recommendations")
+    assert.equal(generationCalls.length, 2)
+    assert.match(String(generationCalls[0].userPrompt), /Generate exactly 20 new recommendations/)
+    assert.match(String(generationCalls[1].userPrompt), /Generate exactly 4 new recommendations/)
+    assert.match(String(generationCalls[1].userPrompt), /Initial 1/)
+  })
+
+  it("continues AI top-ups and excludes rejected candidates from later prompts", async () => {
+    const calls: Array<Record<string, unknown>> = []
+    const first = recommendation({ title: "First", releaseYear: 2001 })
+    const second = recommendation({ title: "Second", releaseYear: 2002 })
+    const third = recommendation({ title: "Third", releaseYear: 2003 })
+    const provider = createProvider([
+      { recommendations: [first, recommendation({ title: "Fight Club", releaseYear: 1999 })] },
+      { recommendations: [second, first] },
+      { recommendations: [third] },
+    ], calls)
+    const service = new RecommendationGeneratorService(provider)
+
+    const result = await service.generate({ items: sourceItems, count: 3 })
+
+    assert.deepEqual(result, [first, second, third])
+    const generationCalls = calls.filter(call => call.schemaName === "media_recommendations")
+    assert.equal(generationCalls.length, 3)
+    assert.match(String(generationCalls[1].userPrompt), /"title":"Fight Club"/)
+    assert.match(String(generationCalls[2].userPrompt), /"title":"First"/)
+    assert.match(String(generationCalls[2].userPrompt), /"title":"Second"/)
+  })
+
+  it("fails instead of returning partial results after exhausting AI top-ups", async () => {
+    const provider = createProvider(
+      Array.from({ length: 5 }, () => ({ recommendations: [recommendation()] })),
+    )
     const service = new RecommendationGeneratorService(provider)
     const previousRecommendations = [recommendation()]
 

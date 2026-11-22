@@ -23,6 +23,7 @@ import { mapTasksWithConcurrency } from "@/shared/utils/mapTasksWithConcurrency"
 import { normalizeRecommendationTitle } from "@/shared/utils/normalizeRecommendationTitle"
 
 const GENERATION_ATTEMPTS = 2
+const TOP_UP_ATTEMPTS = 4
 const TASTE_CHUNK_SIZE = 100
 const TASTE_CHUNK_CONCURRENCY = 10
 
@@ -44,8 +45,9 @@ export class RecommendationGeneratorService {
     candidateCount: number
     items: RecommendationInputItemType[]
     previousRecommendations: RecommendationItemType[]
+    rejectedRecommendations: RecommendationItemType[]
   }): RecommendationItemType[] {
-    const schema = createRecommendationBatchSchema(args.count, args.candidateCount)
+    const schema = createRecommendationBatchSchema(0, args.candidateCount)
     const parsed = schema.parse(args.value)
     const sourceTitleKeys = new Set(args.items.map(item => this.getMediaTitleKey(item)))
     const excludedIdentityKeys = new Set(args.previousRecommendations.map(item => this.getMediaIdentityKey(item)))
@@ -66,15 +68,12 @@ export class RecommendationGeneratorService {
         || excludedIdentityKeys.has(identityKey)
         || seenIdentityKeys.has(identityKey)
       ) {
+        args.rejectedRecommendations.push(recommendation)
         continue
       }
 
       seenIdentityKeys.add(identityKey)
       recommendations.push(recommendation)
-    }
-
-    if (recommendations.length < args.count) {
-      throw new Error(`Expected at least ${args.count} distinct, non-excluded recommendations, received ${recommendations.length}.`)
     }
 
     return recommendations.slice(0, args.count)
@@ -89,6 +88,7 @@ export class RecommendationGeneratorService {
     let lastValidationError: unknown
 
     for (let attempt = 0; attempt < GENERATION_ATTEMPTS; attempt++) {
+      const maxTokens = 4000 * (attempt + 1)
       try {
         const response = await this.aiService.generateStructured({
           systemPrompt: RECOMMENDATION_CHUNK_SYSTEM_PROMPT,
@@ -97,7 +97,7 @@ export class RecommendationGeneratorService {
           schema: z.toJSONSchema(recommendationTasteSummarySchema),
           sessionId: args.sessionId,
           temperature: 0.2,
-          maxTokens: 4000 * (attempt + 1),
+          maxTokens,
           disableReasoning: true,
           retryCount: 1,
         })
@@ -138,13 +138,19 @@ export class RecommendationGeneratorService {
     const previousRecommendations = args.previousRecommendations ?? []
     const sessionId = `ses_${randomUUID()}`
     const tasteSummaries = await this.summarizeItems(args.items, sessionId)
+    const recommendations: RecommendationItemType[] = []
+    const rejectedRecommendations: RecommendationItemType[] = []
     let validationFeedback: string | undefined
-    let lastValidationError: unknown
     let tokenLimitRetry = false
 
-    for (let attempt = 0; attempt < GENERATION_ATTEMPTS; attempt++) {
-      const candidateCount = args.count * 2 * (tokenLimitRetry ? 1 : attempt + 1)
-      const responseSchema = createRecommendationBatchSchema(args.count, candidateCount)
+    for (let attempt = 0; attempt <= TOP_UP_ATTEMPTS; attempt++) {
+      const missingCount = args.count - recommendations.length
+      const excludedRecommendations = [...previousRecommendations, ...recommendations, ...rejectedRecommendations]
+      const candidateCount = attempt === 0
+        ? args.count * 2
+        : tokenLimitRetry ? missingCount * 2 : Math.max(4, missingCount * 2)
+      const maxTokens = (2000 + candidateCount * 180) * (tokenLimitRetry ? 2 : 1)
+      const responseSchema = createRecommendationBatchSchema(0, candidateCount)
       let response: unknown
       try {
         response = await this.aiService.generateStructured({
@@ -152,46 +158,63 @@ export class RecommendationGeneratorService {
           userPrompt: buildRecommendationUserPrompt({
             tasteSummaries,
             count: candidateCount,
-            previousRecommendations,
+            previousRecommendations: excludedRecommendations,
             validationFeedback,
           }),
           schemaName: "media_recommendations",
           schema: z.toJSONSchema(responseSchema),
           sessionId,
           temperature: 0.9,
-          maxTokens: (2000 + candidateCount * 180) * (tokenLimitRetry ? 2 : 1),
+          maxTokens,
           disableReasoning: true,
           retryCount: 1,
         })
       }
       catch (error) {
-        if (error instanceof AiProviderInvalidResponseError && attempt < GENERATION_ATTEMPTS - 1) {
+        if (error instanceof AiProviderInvalidResponseError) {
           tokenLimitRetry = error instanceof AiProviderTokenLimitError
           validationFeedback = tokenLimitRetry
             ? "The previous response exceeded the token budget. Keep reasons concise and return complete valid JSON."
             : "Return a valid JSON object matching the supplied schema."
-          lastValidationError = error
-          continue
+          if (attempt < TOP_UP_ATTEMPTS) {
+            continue
+          }
+          throw new AiProviderInvalidResponseError({ cause: error })
         }
         throw error
       }
 
       try {
-        return this.validateRecommendations({
+        const validRecommendations = this.validateRecommendations({
           value: response,
-          count: args.count,
+          count: missingCount,
           candidateCount,
           items: args.items,
-          previousRecommendations,
+          previousRecommendations: excludedRecommendations,
+          rejectedRecommendations,
         })
+        recommendations.push(...validRecommendations)
+        if (recommendations.length >= args.count) {
+          return recommendations.slice(0, args.count)
+        }
+
+        tokenLimitRetry = false
+        validationFeedback = `Only ${validRecommendations.length} valid recommendations remained after filtering. Return only new titles that are not in the exclusion lists.`
       }
       catch (error) {
-        lastValidationError = error
         tokenLimitRetry = false
         validationFeedback = error instanceof Error ? error.message : "The response did not match the required schema."
       }
     }
 
-    throw new AiProviderInvalidResponseError({ cause: lastValidationError })
+    throw new AiProviderInvalidResponseError({
+      message: "AI provider could not generate enough distinct recommendations.",
+      details: {
+        requestedCount: args.count,
+        generatedCount: recommendations.length,
+        topUpAttempts: TOP_UP_ATTEMPTS,
+      },
+    })
   }
 }
+2
