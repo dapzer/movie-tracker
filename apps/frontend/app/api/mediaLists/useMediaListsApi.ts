@@ -1,6 +1,6 @@
 import type { MediaListType } from "@movie-tracker/types"
 import type { UseQueryOptions } from "@tanstack/vue-query"
-import type { MediaListCreateCloneApiTypes, MediaListUpdateApiTypes } from "~/api/mediaLists/mediaListsApiTypes"
+import type { MediaListCreateCloneApiTypes, MediaListGenerateRecommendationsApiTypes, MediaListUpdateApiTypes } from "~/api/mediaLists/mediaListsApiTypes"
 import { useRequestHeaders } from "#app"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
 import { MediaItemsQueryKeys } from "~/api/mediaItems/mediaItemsApiQueryKeys"
@@ -10,6 +10,8 @@ import {
   createMediaListsCloneApi,
   deleteLikeMediaListApi,
   deleteMediaListsApi,
+  generateMediaListRecommendationsApi,
+  getMediaListRecommendationsLimitApi,
   getMediaListsApi,
   getMediaListsByIdApi,
   updateMediaListsApi,
@@ -84,6 +86,49 @@ export function useCreateMediaListCloneApi() {
           queryKey: [MediaItemsQueryKeys.GET_ALL],
         }),
       ])
+    },
+  })
+}
+
+export function useGetMediaListRecommendationsLimitApi(
+  mediaListId: string,
+  options?: Omit<UseQueryOptions, "queryKey" | "queryFn">,
+) {
+  return useQuery({
+    queryKey: [MediaListsQueryKeys.RECOMMENDATIONS_LIMIT, mediaListId],
+    queryFn: () => {
+      const headers = useRequestHeaders(["cookie"])
+
+      if (!headers.cookie?.includes("session") && import.meta.server) {
+        throw new Error("No session cookie found")
+      }
+
+      return getMediaListRecommendationsLimitApi(mediaListId, { headers })
+    },
+    retry: false,
+    refetchInterval: 60_000,
+    ...options,
+  })
+}
+
+export function useGenerateMediaListRecommendationsApi() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationKey: [MediaListsQueryKeys.GENERATE_RECOMMENDATIONS],
+    mutationFn: async (args: {
+      mediaListId: string
+      body: MediaListGenerateRecommendationsApiTypes
+      signal?: AbortSignal
+    }) => await generateMediaListRecommendationsApi(args.mediaListId, args.body, { signal: args.signal }),
+    onSettled: async (_data, error, variables) => {
+      if (error instanceof Error && error.name === "AbortError") {
+        return
+      }
+
+      await queryClient.refetchQueries({
+        queryKey: [MediaListsQueryKeys.RECOMMENDATIONS_LIMIT, variables.mediaListId],
+      })
     },
   })
 }

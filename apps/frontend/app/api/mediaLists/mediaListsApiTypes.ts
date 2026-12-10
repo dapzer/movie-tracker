@@ -1,4 +1,4 @@
-import type { MediaItemStatusNameEnum, MediaListUpdateBodyType } from "@movie-tracker/types"
+import type { GenerateMediaListRecommendationsBodyType, MediaItemStatusNameEnum, MediaListUpdateBodyType } from "@movie-tracker/types"
 
 export interface MediaListsGetApiTypes {
   userId?: string
@@ -11,3 +11,5 @@ export interface MediaListCreateCloneApiTypes {
   title: string
   isKeepStatus: boolean
 }
+
+export type MediaListGenerateRecommendationsApiTypes = GenerateMediaListRecommendationsBodyType

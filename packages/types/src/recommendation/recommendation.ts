@@ -1,4 +1,4 @@
-import type { MediaDetailsType, MediaTypeEnum } from "../media"
+import type { MediaDetailsType, MediaItemStatusNameEnum, MediaTypeEnum } from "../media"
 
 export interface RecommendationInputItemType {
   title: string
@@ -36,6 +36,23 @@ export interface StoredRecommendationType extends RecommendationItemType {
 export interface GenerateRecommendationsBodyType {
   items: RecommendationInputItemType[]
   count?: number
+}
+
+export interface MediaListRecommendationsSourceFiltersType {
+  statuses?: MediaItemStatusNameEnum[]
+  mediaTypes?: MediaTypeEnum[]
+  genres?: number[]
+}
+
+export interface GenerateMediaListRecommendationsBodyType extends MediaListRecommendationsSourceFiltersType {
+  count?: number
+  sessionId?: string
+}
+
+export interface MediaListRecommendationsLimitType {
+  limit: number
+  remaining: number
+  resetAt: string
 }
 
 export interface RecommendationResponseType {
