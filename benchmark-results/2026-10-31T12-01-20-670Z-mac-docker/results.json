@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "label": "mac-docker",
+  "createdAt": "2026-10-31T12:01:20.673Z",
+  "status": "success",
+  "options": {
+    "runs": 3,
+    "targets": [
+      "backend",
+      "frontend"
+    ],
+    "warmup": true
+  },
+  "machine": {
+    "runtime": "docker",
+    "hostname": "0744988c8bf9",
+    "os": "Linux linux",
+    "osRelease": "7.2.12-orbstack-00394-gbecdd6130068",
+    "arch": "arm64",
+    "cpuModel": "unknown",
+    "logicalCores": 18,
+    "memoryGiB": 15.662,
+    "node": "v24.13.0",
+    "pnpm": "10.29.1",
+    "gitCommit": null
+  },
+  "targets": {
+    "backend": {
+      "runs": [
+        {
+          "iteration": 1,
+          "durationMs": 14010.873,
+          "status": "success",
+          "log": "logs/backend-01.log"
+        },
+        {
+          "iteration": 2,
+          "durationMs": 13458.201,
+          "status": "success",
+          "log": "logs/backend-02.log"
+        },
+        {
+          "iteration": 3,
+          "durationMs": 13872.421,
+          "status": "success",
+          "log": "logs/backend-03.log"
+        }
+      ],
+      "summary": {
+        "minMs": 13458.201,
+        "maxMs": 14010.873,
+        "meanMs": 13780.498,
+        "medianMs": 13872.421
+      }
+    },
+    "frontend": {
+      "runs": [
+        {
+          "iteration": 1,
+          "durationMs": 34609.281,
+          "status": "success",
+          "log": "logs/frontend-01.log"
+        },
+        {
+          "iteration": 2,
+          "durationMs": 34223.032,
+          "status": "success",
+          "log": "logs/frontend-02.log"
+        },
+        {
+          "iteration": 3,
+          "durationMs": 34310.024,
+          "status": "success",
+          "log": "logs/frontend-03.log"
+        }
+      ],
+      "summary": {
+        "minMs": 34223.032,
+        "maxMs": 34609.281,
+        "meanMs": 34380.779,
+        "medianMs": 34310.024
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "label": "mac",
+  "createdAt": "2026-10-31T11:55:08.111Z",
+  "status": "success",
+  "options": {
+    "runs": 3,
+    "targets": [
+      "backend",
+      "frontend"
+    ],
+    "warmup": true
+  },
+  "machine": {
+    "runtime": "local",
+    "hostname": "mikoshi.local",
+    "os": "Darwin darwin",
+    "osRelease": "27.0.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M5 Pro",
+    "logicalCores": 18,
+    "memoryGiB": 48,
+    "node": "v26.13.0",
+    "pnpm": "10.29.1",
+    "gitCommit": "6ddca5b7c4758150e80911aa760a6c02e4d766aa"
+  },
+  "targets": {
+    "backend": {
+      "runs": [
+        {
+          "iteration": 1,
+          "durationMs": 15461.793,
+          "status": "success",
+          "log": "logs/backend-01.log"
+        },
+        {
+          "iteration": 2,
+          "durationMs": 14924.606,
+          "status": "success",
+          "log": "logs/backend-02.log"
+        },
+        {
+          "iteration": 3,
+          "durationMs": 14953.21,
+          "status": "success",
+          "log": "logs/backend-03.log"
+        }
+      ],
+      "summary": {
+        "minMs": 14924.606,
+        "maxMs": 15461.793,
+        "meanMs": 15113.203,
+        "medianMs": 14953.21
+      }
+    },
+    "frontend": {
+      "runs": [
+        {
+          "iteration": 1,
+          "durationMs": 34732.023,
+          "status": "success",
+          "log": "logs/frontend-01.log"
+        },
+        {
+          "iteration": 2,
+          "durationMs": 32928.709,
+          "status": "success",
+          "log": "logs/frontend-02.log"
+        },
+        {
+          "iteration": 3,
+          "durationMs": 31948.834,
+          "status": "success",
+          "log": "logs/frontend-03.log"
+        }
+      ],
+      "summary": {
+        "minMs": 31948.834,
+        "maxMs": 34732.023,
+        "meanMs": 33203.189,
+        "medianMs": 32928.709
+      }
+    }
+  }
+}

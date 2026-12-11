@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "label": "mac",
+  "createdAt": "2026-10-31T11:54:19.387Z",
+  "status": "failed",
+  "options": {
+    "runs": 3,
+    "targets": [
+      "backend",
+      "frontend"
+    ],
+    "warmup": true
+  },
+  "machine": {
+    "runtime": "local",
+    "hostname": "mikoshi.local",
+    "os": "Darwin darwin",
+    "osRelease": "27.0.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M5 Pro",
+    "logicalCores": 18,
+    "memoryGiB": 48,
+    "node": "v26.13.0",
+    "pnpm": "10.29.1",
+    "gitCommit": "6ddca5b7c4758150e80911aa760a6c02e4d766aa"
+  },
+  "targets": {
+    "backend": {
+      "runs": [],
+      "summary": null
+    },
+    "frontend": {
+      "runs": [],
+      "summary": null
+    }
+  },
+  "error": "backend warmup failed. See /Users/dapzer/dev/my-projects/movie-tracker/benchmark-results/2026-10-31T11-54-19-385Z-mac/logs/backend-warmup.log"
+}
