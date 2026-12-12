@@ -1,8 +1,16 @@
+const RELEASE_YEAR_MIN = 1874
+const RELEASE_YEAR_MAX = 2200
+
 export function parseReleaseYear(releaseDate?: string): number | undefined {
   if (!releaseDate) {
     return undefined
   }
 
-  const parsed = Number(releaseDate.slice(0, 4))
-  return Number.isInteger(parsed) && parsed >= 1874 ? parsed : undefined
+  const match = /^(\d{4})/.exec(releaseDate)
+  if (!match) {
+    return undefined
+  }
+
+  const parsed = Number(match[1])
+  return parsed >= RELEASE_YEAR_MIN && parsed <= RELEASE_YEAR_MAX ? parsed : undefined
 }

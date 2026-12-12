@@ -66,4 +66,3 @@ const props = defineProps<MediaListRecommendationsHeaderProps>()
   }
 }
 </style>
-Ф

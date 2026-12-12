@@ -8,7 +8,7 @@ import { recommendationItemSchema } from "@/services/recommendationGenerator/rec
 const recommendationItemDtoSchema = recommendationItemSchema.extend({
   mediaType: recommendationItemSchema.shape.mediaType.meta({ example: MediaTypeEnum.MOVIE }),
   title: recommendationItemSchema.shape.title.meta({ example: "Oldboy" }),
-  releaseYear: recommendationItemSchema.shape.releaseYear.meta({ example: 2003 }),
+  releaseYear: z.union([z.literal(0), recommendationItemSchema.shape.releaseYear]).meta({ example: 2003 }),
   reason: recommendationItemSchema.shape.reason.meta({
     example: "Recommended for its intense atmosphere and unconventional revenge story.",
   }),
@@ -24,8 +24,6 @@ const recommendationResponseDtoSchema = z.object({
   sessionId: z.uuid().meta({ format: "uuid" }),
   recommendations: z.array(recommendationItemDtoSchema),
 })
-
-export class RecommendationItemDto extends createZodDto(recommendationItemDtoSchema) {}
 
 export class CreateRecommendationSessionResponseDto extends createZodDto(createRecommendationSessionResponseDtoSchema) {}
 

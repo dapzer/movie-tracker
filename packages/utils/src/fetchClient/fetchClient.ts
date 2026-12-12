@@ -92,31 +92,40 @@ export class FetchClient {
   }
 
   private async parseErrorMessage(response: Response): Promise<string> {
+    const fallback = response.statusText || `HTTP ${response.status}`
+
     try {
-      const text = await response.text()
-      if (!text.trim()) {
-        return response.statusText
+      const trimmed = (await response.text()).trim()
+      if (!trimmed) {
+        return fallback
       }
 
       try {
-        const errorBody = JSON.parse(text) as {
-          message?: string
-          error?: { message?: string }
-        } | undefined
+        const errorBody = JSON.parse(trimmed) as {
+          message?: unknown
+          error?: string | { message?: unknown }
+        } | null
 
-        return errorBody?.message || errorBody?.error?.message || response.statusText
+        const message = typeof errorBody?.message === "string"
+          ? errorBody.message
+          : typeof errorBody?.error === "string"
+            ? errorBody.error
+            : typeof errorBody?.error?.message === "string"
+              ? errorBody.error.message
+              : undefined
+
+        return message || fallback
       }
       catch {
-        const trimmed = text.trim()
         if (trimmed.startsWith("<")) {
-          return response.statusText || `HTTP ${response.status}`
+          return fallback
         }
 
         return trimmed.slice(0, 300)
       }
     }
     catch {
-      return response.statusText
+      return fallback
     }
   }
 

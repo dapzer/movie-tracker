@@ -1,10 +1,15 @@
 import {
+  MediaDetailsType,
   RecommendationItemType,
   RecommendationSessionType,
   StoredRecommendationType,
 } from "@movie-tracker/types"
 
 export const RecommendationRepositorySymbol = Symbol("RecommendationRepository")
+
+export type RecommendationToStoreType = RecommendationItemType & {
+  mediaDetails: MediaDetailsType
+}
 
 export interface RecommendationRepositoryInterface {
   createSession: (args: { userId: string }) => Promise<RecommendationSessionType>
@@ -21,6 +26,6 @@ export interface RecommendationRepositoryInterface {
 
   addRecommendations: (args: {
     sessionId: string
-    recommendations: RecommendationItemType[]
+    recommendations: RecommendationToStoreType[]
   }) => Promise<void>
 }

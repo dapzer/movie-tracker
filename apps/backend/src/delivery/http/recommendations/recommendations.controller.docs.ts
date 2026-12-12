@@ -1,15 +1,12 @@
 import { applyDecorators } from "@nestjs/common"
 import {
-  ApiBadGatewayResponse,
   ApiBadRequestResponse,
-  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiSecurity,
   ApiTags,
-  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger"
 import {
@@ -41,19 +38,5 @@ export function GetRecommendationSessionDocs() {
     ApiBadRequestResponse({ description: "Invalid session id", type: ErrorResponseDto }),
     ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
     ApiNotFoundResponse({ description: "Recommendation session not found", type: ErrorResponseDto }),
-  )
-}
-
-export function RefreshRecommendationsDocs() {
-  return applyDecorators(
-    ApiOperation({ summary: "Generate new recommendations and exclude the session history" }),
-    ApiSecurity("cookie"),
-    ApiOkResponse({ description: "New recommendations generated and added to session history", type: RecommendationResponseDto }),
-    ApiBadRequestResponse({ description: "Invalid recommendation input", type: ErrorResponseDto }),
-    ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
-    ApiNotFoundResponse({ description: "Recommendation session not found", type: ErrorResponseDto }),
-    ApiConflictResponse({ description: "Recommendation session is already being refreshed", type: ErrorResponseDto }),
-    ApiTooManyRequestsResponse({ description: "Recommendation rate limit exceeded", type: ErrorResponseDto }),
-    ApiBadGatewayResponse({ description: "AI provider failed or returned invalid output", type: ErrorResponseDto }),
   )
 }

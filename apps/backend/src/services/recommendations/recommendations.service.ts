@@ -391,6 +391,14 @@ export class RecommendationsService {
   }
 
   async refresh(args: RefreshRecommendationsArgsDto): Promise<RecommendationResponseType> {
+    const session = await this.recommendationRepository.getSessionByIdAndUserId({
+      sessionId: args.sessionId,
+      userId: args.userId,
+    })
+    if (!session) {
+      throw new RecommendationSessionNotFoundError({ sessionId: args.sessionId })
+    }
+
     try {
       return await this.redlockService.using(
         `recommendation-session:${args.sessionId}`,
@@ -414,17 +422,9 @@ export class RecommendationsService {
   }
 
   private async refreshWithoutLock(args: RefreshRecommendationsArgsDto): Promise<RecommendationResponseType> {
-    const session = await this.recommendationRepository.getSessionByIdAndUserId({
-      sessionId: args.sessionId,
-      userId: args.userId,
-    })
-    if (!session) {
-      throw new RecommendationSessionNotFoundError({ sessionId: args.sessionId })
-    }
-
     const scope = args.scope ?? "default"
 
-    return this.recommendationQuotaService.withQuota({ userId: args.userId, scope }, async () => {
+    const recommendations = await this.recommendationQuotaService.withQuota({ userId: args.userId, scope }, async () => {
       const tokenUsageTracker = createTokenUsageAccumulator()
 
       try {
@@ -434,7 +434,7 @@ export class RecommendationsService {
           ...previousRecommendations,
         ])
 
-        const recommendations = await this.recommendationGeneratorService.generate({
+        const generatedRecommendations = await this.recommendationGeneratorService.generate({
           items: args.items,
           count: args.count,
           previousRecommendations,
@@ -445,18 +445,10 @@ export class RecommendationsService {
 
         await this.recommendationRepository.addRecommendations({
           sessionId: args.sessionId,
-          recommendations,
+          recommendations: generatedRecommendations,
         })
 
-        const recommendationsWithRatings = await this.attachMediaRatings({
-          userId: args.userId,
-          recommendations,
-        })
-
-        return {
-          sessionId: args.sessionId,
-          recommendations: recommendationsWithRatings,
-        }
+        return generatedRecommendations
       }
       finally {
         await this.recordTokenUsage({
@@ -466,5 +458,15 @@ export class RecommendationsService {
         })
       }
     })
+
+    const recommendationsWithRatings = await this.attachMediaRatings({
+      userId: args.userId,
+      recommendations,
+    })
+
+    return {
+      sessionId: args.sessionId,
+      recommendations: recommendationsWithRatings,
+    }
   }
 }

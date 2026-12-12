@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common"
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from "@nestjs/common"
 import { isCuid } from "@paralleldrive/cuid2"
 import { AuthGuard } from "@/services/auth/guards/auth.guard"
 import { CreateMediaListDto } from "@/services/mediaLists/dto/createMediaList.dto"
@@ -89,6 +89,7 @@ export class MediaListsController {
   }
 
   @Post(":id/recommendations")
+  @HttpCode(HttpStatus.OK)
   @GenerateMediaListRecommendationsDocs()
   @UseGuards(AuthGuard)
   async generateMediaListRecommendations(

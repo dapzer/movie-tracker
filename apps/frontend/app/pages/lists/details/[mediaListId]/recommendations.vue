@@ -31,7 +31,9 @@ const getMediaListByIdApi = useGetMediaListByIdApi(mediaListHumanFriendlyId, {
 await getMediaListByIdApi.suspense()
 
 const currentMediaList = computed(() => getMediaListByIdApi.data.value)
-const isUserListOwner = computed(() => currentMediaList.value?.userId === profile.value?.id)
+const isUserListOwner = computed(() => {
+  return Boolean(currentMediaList.value && profile.value && currentMediaList.value.userId === profile.value.id)
+})
 const isNotPublicList = computed(() => {
   return getMediaListByIdApi.error.value && checkIsAuthError(getMediaListByIdApi.error.value)
 })
@@ -55,7 +57,7 @@ useSeoMeta({
 <template>
   <UiContainer :class="$style.wrapper">
     <UiAttention
-      v-if="isNotPublicList || (!currentMediaList && !isLoading) || (!isLoading && currentMediaList && !isUserListOwner)"
+      v-if="isNotPublicList || (!isLoading && !isUserListOwner)"
       :title="$t('mediaList.noPermission')"
     >
       <UiTypography

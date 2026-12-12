@@ -58,6 +58,7 @@ function createHarness(options: {
   repositoryOverrides?: Partial<RecommendationRepositoryInterface>
   tokenUsageRepositoryOverrides?: Partial<RecommendationTokenUsageRepositoryInterface>
   mediaRatings?: MediaRatingType[]
+  mediaRatingsFn?: () => Promise<MediaRatingType[]>
   candidates?: RecommendationItemType[]
   usageEvents?: AiUsageEventType[]
   resolveFn?: (args: { title: string, year?: number, type: "movie" | "tv" }) => Promise<{ id: number, type: "movie" | "tv", releaseDate?: string }>
@@ -156,7 +157,7 @@ function createHarness(options: {
   }
 
   const mediaRatingRepository = {
-    getByUserIdAndMediaIds: async () => options.mediaRatings ?? [],
+    getByUserIdAndMediaIds: async () => (options.mediaRatingsFn ? options.mediaRatingsFn() : (options.mediaRatings ?? [])),
   } as unknown as MediaRatingRepositoryInterface
 
   const redlock = {
@@ -386,11 +387,16 @@ describe("RecommendationsService", () => {
     )
   })
 
-  it("does not generate recommendations or reserve quota for a missing session", async () => {
+  it("does not acquire lock, generate recommendations, or reserve quota for a missing or foreign session", async () => {
     let generated = false
+    let lockAcquired = false
     const { service, generator, quotaCalls } = createHarness({
       repositoryOverrides: {
         getSessionByIdAndUserId: async () => undefined,
+      },
+      redlockFn: async () => {
+        lockAcquired = true
+        throw new LockAcquisitionError(`recommendation-session:${sessionId}`, 1)
       },
     })
     generator.generate = async () => {
@@ -402,8 +408,34 @@ describe("RecommendationsService", () => {
       service.refresh({ sessionId, userId, items: baseItems, count: 1, scope: "media-list" }),
       RecommendationSessionNotFoundError,
     )
+    assert.equal(lockAcquired, false)
     assert.equal(generated, false)
     assert.equal(quotaCalls.length, 0)
+  })
+
+  it("does not refund quota when attaching media ratings fails after recommendations are saved", async () => {
+    let quotaCallbackThrew = false
+    const { service, repositoryCalls } = createHarness({
+      mediaRatingsFn: async () => {
+        throw new Error("Ratings lookup failed")
+      },
+      quotaFn: async (_args, fn) => {
+        try {
+          return await fn()
+        }
+        catch (error) {
+          quotaCallbackThrew = true
+          throw error
+        }
+      },
+    })
+
+    await assert.rejects(
+      service.refresh({ sessionId, userId, items: baseItems, count: 1, scope: "media-list" }),
+      /Ratings lookup failed/,
+    )
+    assert.equal(repositoryCalls.addRecommendations, 1)
+    assert.equal(quotaCallbackThrew, false)
   })
 
   it("propagates quota exceeded error without calling generation", async () => {

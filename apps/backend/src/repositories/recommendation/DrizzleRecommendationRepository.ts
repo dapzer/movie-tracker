@@ -10,7 +10,6 @@ import {
 import { Injectable } from "@nestjs/common"
 import { RecommendationRepositoryInterface } from "@/repositories/recommendation/RecommendationRepositoryInterface"
 import { DrizzleService } from "@/services/drizzle/drizzle.service"
-import { InternalError } from "@/shared/errors/core"
 import { parseReleaseYear } from "@/shared/utils/parseReleaseYear"
 
 type RecommendationSessionRow = typeof recommendationSessions.$inferSelect
@@ -143,19 +142,13 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     await this.drizzle.runInTransaction(async () => {
       await this.drizzle.client
         .insert(mediaRecommendations)
-        .values(args.recommendations.map((recommendation) => {
-          if (!recommendation.mediaDetails) {
-            throw new InternalError("Cannot store a recommendation without media details.")
-          }
-
-          return {
-            sessionId: args.sessionId,
-            mediaId: recommendation.mediaDetails.mediaId,
-            mediaDetailsId: recommendation.mediaDetails.id,
-            mediaType: recommendation.mediaType,
-            reason: recommendation.reason,
-          }
-        }))
+        .values(args.recommendations.map(recommendation => ({
+          sessionId: args.sessionId,
+          mediaId: recommendation.mediaDetails.mediaId,
+          mediaDetailsId: recommendation.mediaDetails.id,
+          mediaType: recommendation.mediaType,
+          reason: recommendation.reason,
+        })))
 
       await this.drizzle.client
         .update(recommendationSessions)

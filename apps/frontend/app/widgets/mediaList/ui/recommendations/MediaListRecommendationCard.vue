@@ -26,6 +26,12 @@ const props = defineProps<MediaListRecommendationCardProps>()
 const localePath = useLocalePath()
 const { locale, t } = useI18n()
 const isAddToListModalOpen = ref(false)
+const hasOpenedAddToListModal = ref(false)
+
+function openAddToListModal() {
+  hasOpenedAddToListModal.value = true
+  isAddToListModalOpen.value = true
+}
 
 const mediaDetails = computed(() => props.recommendation.mediaDetails)
 const details = computed(() => getCurrentMediaDetails(mediaDetails.value, locale.value))
@@ -161,7 +167,7 @@ const runtime = computed(() => {
           variant="outlined"
           scheme="secondary"
           with-icon
-          @click="isAddToListModalOpen = true"
+          @click="openAddToListModal"
         >
           <UiIcon
             name="icon:list"
@@ -173,7 +179,7 @@ const runtime = computed(() => {
     </div>
 
     <MediaListSelectorModal
-      v-if="mediaId && isAddToListModalOpen"
+      v-if="mediaId && hasOpenedAddToListModal"
       v-model="isAddToListModalOpen"
       hide-trigger
       :media-id="mediaId"

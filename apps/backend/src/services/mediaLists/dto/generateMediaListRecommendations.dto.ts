@@ -13,17 +13,17 @@ const generateMediaListRecommendationsSchema = z.object({
     example: RECOMMENDATION_COUNT_DEFAULT,
   }),
   sessionId: z.uuid().meta({ format: "uuid" }),
-  statuses: z.array(z.enum(MediaItemStatusNameEnum)).optional().meta({
+  statuses: z.array(z.enum(MediaItemStatusNameEnum)).max(Object.values(MediaItemStatusNameEnum).length).optional().meta({
     enum: MediaItemStatusNameEnum,
     isArray: true,
     example: [MediaItemStatusNameEnum.VIEWED],
   }),
-  mediaTypes: z.array(z.enum(MediaTypeEnum)).optional().meta({
+  mediaTypes: z.array(z.enum(MediaTypeEnum)).max(Object.values(MediaTypeEnum).length).optional().meta({
     enum: MediaTypeEnum,
     isArray: true,
     example: [MediaTypeEnum.MOVIE],
   }),
-  genres: z.array(z.number().int()).optional().meta({
+  genres: z.array(z.number().int().positive()).max(50).optional().meta({
     isArray: true,
     example: [18, 28],
   }),

@@ -1,5 +1,6 @@
 import {
   MEDIA_LIST_COUNT_LIMIT,
+  MediaItemType,
   MediaListAccessLevelEnum,
   MediaListRecommendationsSourceFiltersType,
   MediaListType,
@@ -150,14 +151,9 @@ export class MediaListsService {
     })
   }
 
-  async generateRecommendations(args: {
+  private async loadRecommendationSourceItems(args: {
     mediaListId: string
-    userId: string
-    count: number
-    sessionId: string
   } & MediaListRecommendationsSourceFiltersType) {
-    await this.validateIsListOwner(args.mediaListId, args.userId)
-
     const statuses = args.statuses?.length ? args.statuses : undefined
     const mediaTypes = args.mediaTypes?.length ? args.mediaTypes : undefined
     const genres = args.genres?.length ? args.genres : undefined
@@ -182,29 +178,37 @@ export class MediaListsService {
       throw new MediaListEmptyForRecommendationsError({ mediaListId: args.mediaListId })
     }
 
-    const filteredMediaItems = mediaItems.items
-    if (!filteredMediaItems.length) {
+    if (!mediaItems.items.length) {
       throw new MediaListRecommendationFiltersEmptyError({ mediaListId: args.mediaListId })
     }
 
-    const mediaIds = Array.from(new Set(filteredMediaItems.map(item => item.mediaId)))
+    return {
+      filteredMediaItems: mediaItems.items,
+      excludeMediaItems: sourceIdentifiers.map(item => ({
+        mediaId: item.mediaId,
+        mediaType: item.mediaType,
+      })),
+    }
+  }
+
+  private async buildRecommendationInputItems(args: {
+    mediaListId: string
+    userId: string
+    mediaItems: MediaItemType[]
+  }): Promise<RecommendationInputItemType[]> {
+    const mediaIds = Array.from(new Set(args.mediaItems.map(item => item.mediaId)))
     const [mediaRatings, mediaReviews, trackingData] = await Promise.all([
       this.mediaRatingRepository.getByUserIdAndMediaIds({ userId: args.userId, mediaIds }),
       this.mediaReviewRepository.getByUserIdAndMediaIds({ userId: args.userId, mediaIds }),
-      this.trackingDataRepository.getByMediaItemIds(filteredMediaItems.map(item => item.id)),
+      this.trackingDataRepository.getByMediaItemIds(args.mediaItems.map(item => item.id)),
     ])
-    const getMediaKey = (args: { mediaType: MediaTypeEnum, mediaId: number }) => `${args.mediaType}:${args.mediaId}`
-    const ratingByMedia = new Map((mediaRatings ?? []).map(rating => [
-      getMediaKey(rating),
-      rating.rating,
-    ]))
-    const reviewByMedia = new Map(mediaReviews.map(review => [
-      getMediaKey(review),
-      review.content,
-    ]))
+
+    const getMediaKey = (item: { mediaType: MediaTypeEnum, mediaId: number }) => `${item.mediaType}:${item.mediaId}`
+    const ratingByMedia = new Map((mediaRatings ?? []).map(rating => [getMediaKey(rating), rating.rating]))
+    const reviewByMedia = new Map(mediaReviews.map(review => [getMediaKey(review), review.content]))
     const noteByMediaItemId = new Map(trackingData.map(tracking => [tracking.mediaItemId, tracking.note]))
 
-    const items = filteredMediaItems.map((item): RecommendationInputItemType | null => {
+    const items = args.mediaItems.map((item): RecommendationInputItemType | null => {
       const details = item.mediaDetails
       const title = details?.en.title || details?.ru.title
       if (!details || !title) {
@@ -227,10 +231,29 @@ export class MediaListsService {
       throw new MediaListMissingDetailsForRecommendationsError({ mediaListId: args.mediaListId })
     }
 
-    const excludeMediaItems = sourceIdentifiers.map(item => ({
-      mediaId: item.mediaId,
-      mediaType: item.mediaType,
-    }))
+    return items
+  }
+
+  async generateRecommendations(args: {
+    mediaListId: string
+    userId: string
+    count: number
+    sessionId: string
+  } & MediaListRecommendationsSourceFiltersType) {
+    await this.validateIsListOwner(args.mediaListId, args.userId)
+
+    const { filteredMediaItems, excludeMediaItems } = await this.loadRecommendationSourceItems({
+      mediaListId: args.mediaListId,
+      statuses: args.statuses,
+      mediaTypes: args.mediaTypes,
+      genres: args.genres,
+    })
+
+    const items = await this.buildRecommendationInputItems({
+      mediaListId: args.mediaListId,
+      userId: args.userId,
+      mediaItems: filteredMediaItems,
+    })
 
     return this.recommendationsService.refresh({
       sessionId: args.sessionId,

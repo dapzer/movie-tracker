@@ -314,31 +314,23 @@ export class MediaDetailsService implements OnModuleInit {
 
       try {
         const genres = en.details.genres?.map(el => el.id)
+        const detailsPayload = {
+          mediaId: args.mediaId,
+          mediaType: args.mediaType,
+          score: en?.details?.vote_average || 0,
+          genres,
+          status: en.details.status,
+          releaseDate: en.details.release_date || en.details.first_air_date,
+          duration: en.details.runtime || en.details.episode_run_time?.[0] || undefined,
+          ru: convertMediaDetailsToMediaDetailsInfo(ru),
+          en: convertMediaDetailsToMediaDetailsInfo(en),
+        }
+
         if (!mediaDetailsItem) {
-          mediaDetailsItem = await this.mediaDetailsRepository.create({
-            mediaId: args.mediaId,
-            mediaType: args.mediaType,
-            score: en?.details?.vote_average || 0,
-            genres,
-            status: en.details.status,
-            releaseDate: en.details.release_date || en.details.first_air_date,
-            duration: en.details.runtime || en.details.episode_run_time?.[0],
-            ru: convertMediaDetailsToMediaDetailsInfo(ru),
-            en: convertMediaDetailsToMediaDetailsInfo(en),
-          })
+          mediaDetailsItem = await this.mediaDetailsRepository.create(detailsPayload)
         }
         else if (args.updateDetails) {
-          mediaDetailsItem = await this.mediaDetailsRepository.update({
-            mediaId: args.mediaId,
-            mediaType: args.mediaType,
-            score: en?.details?.vote_average || 0,
-            genres,
-            status: en.details.status,
-            releaseDate: en.details.release_date || en.details.first_air_date,
-            duration: en.details.runtime,
-            ru: convertMediaDetailsToMediaDetailsInfo(ru),
-            en: convertMediaDetailsToMediaDetailsInfo(en),
-          })
+          mediaDetailsItem = await this.mediaDetailsRepository.update(detailsPayload)
         }
 
         if (args.generateSubscriptionNotifications) {

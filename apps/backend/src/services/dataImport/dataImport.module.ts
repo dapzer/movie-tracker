@@ -25,7 +25,6 @@ import { TmdbResolverModule } from "@/services/tmdbResolver/tmdbResolver.module"
     MediaListsServiceModule,
     MediaRatingsServiceModule,
     MediaReviewsServiceModule,
-    TmdbResolverModule,
     DataImportProvidersModule.registerAsync({
       imports: [TmdbResolverModule],
       providers: [LetterboxdProvider, TraktProvider],

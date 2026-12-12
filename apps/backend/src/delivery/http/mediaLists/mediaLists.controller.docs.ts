@@ -3,7 +3,6 @@ import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
@@ -62,8 +61,9 @@ export function GetMediaListRecommendationsLimitDocs() {
     ApiOperation({ summary: "Get the current media list recommendation rate limit without consuming it" }),
     ApiSecurity("cookie"),
     ApiOkResponse({ description: "Current recommendation limit, remaining requests, and reset time", type: MediaListRecommendationsLimitDto }),
-    ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
-    ApiForbiddenResponse({ description: "Not owner of media list", type: ErrorResponseDto }),
+    ApiBadRequestResponse({ description: "Invalid media list id", type: ErrorResponseDto }),
+    ApiUnauthorizedResponse({ description: "Unauthorized or not owner of media list", type: ErrorResponseDto }),
+    ApiNotFoundResponse({ description: "Media list not found", type: ErrorResponseDto }),
   )
 }
 
@@ -71,10 +71,9 @@ export function GenerateMediaListRecommendationsDocs() {
   return applyDecorators(
     ApiOperation({ summary: "Generate movie and TV show recommendations from media list items" }),
     ApiSecurity("cookie"),
-    ApiCreatedResponse({ description: "Recommendations generated from list items, ratings, reviews, and notes", type: RecommendationResponseDto }),
+    ApiOkResponse({ description: "Recommendations generated from list items, ratings, reviews, and notes", type: RecommendationResponseDto }),
     ApiBadRequestResponse({ description: "Invalid input or empty media list", type: ErrorResponseDto }),
-    ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
-    ApiForbiddenResponse({ description: "Not owner of media list", type: ErrorResponseDto }),
+    ApiUnauthorizedResponse({ description: "Unauthorized or not owner of media list", type: ErrorResponseDto }),
     ApiNotFoundResponse({ description: "Media list or recommendation session not found", type: ErrorResponseDto }),
     ApiConflictResponse({ description: "Recommendation session is already being refreshed", type: ErrorResponseDto }),
     ApiTooManyRequestsResponse({ description: "Recommendation rate limit exceeded", type: ErrorResponseDto }),

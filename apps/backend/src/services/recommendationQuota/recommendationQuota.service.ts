@@ -34,11 +34,6 @@ end
 return redis.call('DECR', KEYS[1])
 `
 
-interface RecommendationQuotaPolicy {
-  limit: number
-  ttl: number
-}
-
 export interface RecommendationQuotaKeyArgs {
   userId: string
   scope: RecommendationQuotaScope
@@ -57,16 +52,8 @@ export class RecommendationQuotaService {
     return `recommendations:limit:${args.scope}:${args.userId}`
   }
 
-  private async resolvePolicy(args: RecommendationQuotaKeyArgs): Promise<RecommendationQuotaPolicy> {
-    const scopeConfig = RECOMMENDATION_QUOTA_SCOPES[args.scope]
-    return {
-      limit: scopeConfig.limit,
-      ttl: scopeConfig.ttl,
-    }
-  }
-
   private async reserve(args: RecommendationQuotaKeyArgs): Promise<void> {
-    const policy = await this.resolvePolicy(args)
+    const policy = RECOMMENDATION_QUOTA_SCOPES[args.scope]
     const key = this.buildQuotaKey(args)
     const [allowed, , rawPttl] = await this.throttlerStorage.redis.call(
       "EVAL",
@@ -116,7 +103,7 @@ export class RecommendationQuotaService {
   }
 
   async getLimit(args: RecommendationQuotaKeyArgs): Promise<RecommendationLimitType> {
-    const policy = await this.resolvePolicy(args)
+    const policy = RECOMMENDATION_QUOTA_SCOPES[args.scope]
     const key = this.buildQuotaKey(args)
     const redis = this.throttlerStorage.redis
     const [rawHits, rawTtl] = await Promise.all([

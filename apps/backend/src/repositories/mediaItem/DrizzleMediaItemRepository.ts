@@ -320,15 +320,18 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
       ? itemsWithLimit.offset(args.offset)
       : itemsWithLimit
 
-    const [items, [totalCountResult]] = await Promise.all([
+    const isUnpaginated = (args.withoutLimit || typeof args.limit !== "number") && typeof args.offset !== "number"
+    const [items, totalCountRows] = await Promise.all([
       itemsWithPagination,
-      this.drizzle.client
-        .select({ count: count() })
-        .from(mediaItems)
-        .leftJoin(mediaDetails, eq(mediaDetails.id, mediaItems.mediaDetailsId))
-        .leftJoin(trackingData, eq(trackingData.mediaItemId, mediaItems.id))
-        .leftJoin(mediaRatings, mediaRatingsJoinCondition)
-        .where(and(...conditions)),
+      isUnpaginated
+        ? Promise.resolve(undefined)
+        : this.drizzle.client
+            .select({ count: count() })
+            .from(mediaItems)
+            .leftJoin(mediaDetails, eq(mediaDetails.id, mediaItems.mediaDetailsId))
+            .leftJoin(trackingData, eq(trackingData.mediaItemId, mediaItems.id))
+            .leftJoin(mediaRatings, mediaRatingsJoinCondition)
+            .where(and(...conditions)),
     ])
 
     return {
@@ -336,7 +339,7 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
         mediaItem: item.mediaItem,
         mediaDetails: item.mediaDetails,
       })),
-      totalCount: totalCountResult.count ?? 0,
+      totalCount: isUnpaginated ? items.length : (totalCountRows?.[0]?.count ?? 0),
     }
   }
 

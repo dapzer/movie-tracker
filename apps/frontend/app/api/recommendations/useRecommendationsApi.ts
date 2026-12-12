@@ -41,6 +41,7 @@ export function useGetRecommendationSessionApi(
 
       return getRecommendationSessionApi(sessionId.value!, { headers })
     },
+    staleTime: Infinity,
     retry: false,
     refetchOnMount: false,
     refetchOnWindowFocus: false,

@@ -1,6 +1,5 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards } from "@nestjs/common"
+import { Controller, Get, Param, Post, UseGuards } from "@nestjs/common"
 import { AuthGuard } from "@/services/auth/guards/auth.guard"
-import { GenerateRecommendationsDto } from "@/services/recommendations/dto/generateRecommendations.dto"
 import { RecommendationSessionParamsDto } from "@/services/recommendations/dto/recommendation.dto"
 import { RecommendationsService } from "@/services/recommendations/recommendations.service"
 import { UserDto } from "@/services/users/dto/user.dto"
@@ -9,7 +8,6 @@ import {
   CreateRecommendationSessionDocs,
   GetRecommendationSessionDocs,
   RecommendationsControllerDocs,
-  RefreshRecommendationsDocs,
 } from "./recommendations.controller.docs"
 
 @Controller("recommendations")
@@ -38,23 +36,6 @@ export class RecommendationsController {
     return this.recommendationsService.getSessionRecommendations({
       sessionId: params.sessionId,
       userId: user.id,
-    })
-  }
-
-  @Post(":sessionId/refresh")
-  @HttpCode(HttpStatus.OK)
-  @RefreshRecommendationsDocs()
-  @UseGuards(AuthGuard)
-  async refreshRecommendations(
-    @Param() params: RecommendationSessionParamsDto,
-    @Body() body: GenerateRecommendationsDto,
-    @User() user: UserDto,
-  ) {
-    return this.recommendationsService.refresh({
-      sessionId: params.sessionId,
-      userId: user.id,
-      items: body.items,
-      count: body.count,
     })
   }
 }
