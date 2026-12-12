@@ -49,11 +49,13 @@ export interface GenerateMediaListRecommendationsBodyType extends MediaListRecom
   sessionId?: string
 }
 
-export interface MediaListRecommendationsLimitType {
+export interface RecommendationLimitType {
   limit: number
   remaining: number
   resetAt: string
 }
+
+export type MediaListRecommendationsLimitType = RecommendationLimitType
 
 export interface RecommendationResponseType {
   sessionId: string

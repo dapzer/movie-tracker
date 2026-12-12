@@ -1,4 +1,4 @@
-import { MediaListRecommendationsLimitType } from "@movie-tracker/types"
+import { RecommendationLimitType } from "@movie-tracker/types"
 import { ThrottlerStorageRedisService } from "@nest-lab/throttler-storage-redis"
 import { Injectable, Logger } from "@nestjs/common"
 import { InjectThrottlerStorage } from "@nestjs/throttler"
@@ -34,7 +34,7 @@ end
 return redis.call('DECR', KEYS[1])
 `
 
-export interface RecommendationQuotaPolicy {
+interface RecommendationQuotaPolicy {
   limit: number
   ttl: number
 }
@@ -116,7 +116,7 @@ export class RecommendationQuotaService {
     }
   }
 
-  async getLimit(args: RecommendationQuotaKeyArgs): Promise<MediaListRecommendationsLimitType> {
+  async getLimit(args: RecommendationQuotaKeyArgs): Promise<RecommendationLimitType> {
     const policy = await this.resolvePolicy(args)
     const key = this.buildQuotaKey(args)
     const redis = this.throttlerStorage.redis

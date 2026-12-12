@@ -15,12 +15,6 @@ export class TmdbResolutionError extends ExternalServiceError {
   }
 }
 
-export class TmdbAmbiguousMatchError extends ExternalServiceError {
-  constructor() {
-    super("TMDB media resolution was ambiguous.")
-  }
-}
-
 export class TmdbNotFoundError extends ExternalServiceError {
   constructor() {
     super("TMDB media was not found.")

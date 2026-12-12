@@ -1,8 +1,8 @@
 import {
   MediaDetailsType,
-  MediaListRecommendationsLimitType,
   MediaTypeEnum,
   RecommendationItemType,
+  RecommendationLimitType,
   RecommendationResponseType,
 } from "@movie-tracker/types"
 import { getMillisecondsFromMins } from "@movie-tracker/utils"
@@ -25,7 +25,7 @@ import {
 import { RedlockService } from "@/services/redlock/redlock.service"
 import { TmdbResolverService } from "@/services/tmdbResolver/tmdbResolver.service"
 import { RecommendationSessionBusyError, RecommendationSessionNotFoundError } from "@/shared/errors/recommendation"
-import { TmdbAmbiguousMatchError, TmdbNotFoundError } from "@/shared/errors/tmdb"
+import { TmdbNotFoundError } from "@/shared/errors/tmdb"
 import { mapTasksWithConcurrency } from "@/shared/utils/mapTasksWithConcurrency"
 import { parseReleaseYear } from "@/shared/utils/parseReleaseYear"
 
@@ -53,7 +53,7 @@ export class RecommendationsService {
   async getLimit(args: {
     userId: string
     scope: RecommendationQuotaScope
-  }): Promise<MediaListRecommendationsLimitType> {
+  }): Promise<RecommendationLimitType> {
     return this.recommendationQuotaService.getLimit(args)
   }
 
@@ -76,10 +76,7 @@ export class RecommendationsService {
     }
     catch (error) {
       if (error instanceof TmdbNotFoundError) {
-        return "not_found" as const
-      }
-      if (error instanceof TmdbAmbiguousMatchError) {
-        return "ambiguous" as const
+        return null
       }
       throw error
     }
@@ -92,16 +89,7 @@ export class RecommendationsService {
       type: recommendation.mediaType,
     })
 
-    if (exactMatch === "ambiguous") {
-      this.logger.warn({
-        title: recommendation.title,
-        releaseYear: recommendation.releaseYear,
-        mediaType: recommendation.mediaType,
-      }, "Rejected recommendation due to ambiguous TMDB match")
-      return null
-    }
-
-    if (exactMatch !== "not_found") {
+    if (exactMatch) {
       return exactMatch
     }
 
@@ -110,7 +98,7 @@ export class RecommendationsService {
       type: recommendation.mediaType,
     })
 
-    if (fallbackMatch === "not_found" || fallbackMatch === "ambiguous") {
+    if (!fallbackMatch) {
       this.logger.warn({
         title: recommendation.title,
         releaseYear: recommendation.releaseYear,

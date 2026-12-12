@@ -421,7 +421,6 @@ export class RecommendationGeneratorService {
       }
 
       this.addToExclusionMap(excludedByIdentity, filtered.accepted)
-      this.addToExclusionMap(excludedByIdentity, acceptance.rejected)
       validationFeedback = `Only ${acceptance.accepted.length} valid recommendations remained after filtering and catalog verification. Return only real, distinct titles that are not in the exclusion lists.`
 
       this.logger.warn({
