@@ -1,11 +1,10 @@
+import type { AiModelType, AiProviderEnum, AiProviderModelConfig } from "@movie-tracker/types"
 import type { z } from "zod"
-import type { AI_PROVIDER_NAMES } from "@/shared/schemas/envSchema"
 
 export const AiProvidersSymbol = Symbol("AiProviders")
 
-export type AiProviderName = (typeof AI_PROVIDER_NAMES)[number]
-
 export interface AiProviderGenerationArgs {
+  model: AiModelType
   systemPrompt: string
   userPrompt: string
   schemaName: string
@@ -17,13 +16,14 @@ export interface AiProviderGenerationArgs {
   retryCount?: number
 }
 
-export interface AiStructuredGenerationArgs<TSchema extends z.ZodType = z.ZodType>
-  extends Omit<AiProviderGenerationArgs, "schema"> {
-  schema: TSchema
-  provider?: AiProviderName
-}
+export type AiStructuredGenerationArgs<TSchema extends z.ZodType = z.ZodType>
+  = Omit<AiProviderGenerationArgs, "schema" | "model">
+    & AiProviderModelConfig
+    & {
+      schema: TSchema
+    }
 
 export interface AiProviderInterface {
-  readonly name: AiProviderName
+  readonly name: AiProviderEnum
   generateStructured: (args: AiProviderGenerationArgs) => Promise<unknown>
 }

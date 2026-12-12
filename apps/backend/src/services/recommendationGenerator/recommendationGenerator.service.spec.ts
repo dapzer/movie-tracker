@@ -1,7 +1,13 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { MediaTypeEnum, RecommendationInputItemType, RecommendationItemType } from "@movie-tracker/types"
+import {
+  AiProviderEnum,
+  MediaTypeEnum,
+  OpenCodeGoModelEnum,
+  RecommendationInputItemType,
+  RecommendationItemType,
+} from "@movie-tracker/types"
 import { z } from "zod"
 import { AiService } from "@/services/ai/ai.service"
 import { AiStructuredGenerationArgs } from "@/services/ai/aiProvider.interface"
@@ -112,6 +118,8 @@ describe("RecommendationGeneratorService", () => {
 
     assert.deepEqual(result, expected)
     assert.equal(calls.length, 1)
+    assert.equal(calls[0].provider, AiProviderEnum.OPENCODE_GO)
+    assert.equal(calls[0].model, OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH)
     assert.equal(calls[0].schemaName, "media_recommendations")
     assert.equal(calls[0].cacheKey, "session-cache-key")
     assert.equal(calls[0].disableReasoning, true)
@@ -214,6 +222,8 @@ describe("RecommendationGeneratorService", () => {
 
     assert.deepEqual(result, [expected])
     assert.equal(calls.length, 1)
+    assert.equal(calls[0].provider, AiProviderEnum.OPENCODE_GO)
+    assert.equal(calls[0].model, OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH)
     assert.equal(calls[0].schemaName, "media_recommendations")
     assert.match(calls[0].userPrompt, /movie\|Item 204\|\|2000\|10\|\|/)
   })

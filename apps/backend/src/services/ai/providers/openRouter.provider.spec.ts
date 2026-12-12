@@ -1,6 +1,7 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "node:test"
+import { OpenRouterModelEnum } from "@movie-tracker/types"
 import { ConfigService } from "@nestjs/config"
 import { AiProviderGenerationArgs } from "@/services/ai/aiProvider.interface"
 import { OpenRouterProvider } from "@/services/ai/providers/openRouter.provider"
@@ -14,6 +15,7 @@ import {
 
 const originalFetch = globalThis.fetch
 const generationArgs: AiProviderGenerationArgs = {
+  model: OpenRouterModelEnum.GPT_4O_MINI,
   systemPrompt: "System prompt",
   userPrompt: "User prompt",
   schemaName: "structured_response",
@@ -24,7 +26,6 @@ function createConfig(apiKey = "secret", apiUrl = "https://openrouter.ai/api/v1"
   const values: Record<string, string | number> = {
     OPENROUTER_API_KEY: apiKey,
     OPENROUTER_API_URL: apiUrl,
-    OPENROUTER_MODEL: "openai/gpt-4o-mini",
     OPENROUTER_TIMEOUT_MS: "60000",
     API_BASE_URL: "http://localhost:1337",
   }

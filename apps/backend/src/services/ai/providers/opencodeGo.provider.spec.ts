@@ -1,6 +1,7 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "node:test"
+import { AiProviderEnum, OpenCodeGoModelEnum } from "@movie-tracker/types"
 import { ConfigService } from "@nestjs/config"
 import { AiProviderGenerationArgs } from "@/services/ai/aiProvider.interface"
 import { OpenCodeGoProvider } from "@/services/ai/providers/opencodeGo.provider"
@@ -14,6 +15,7 @@ import {
 
 const originalFetch = globalThis.fetch
 const generationArgs: AiProviderGenerationArgs = {
+  model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
   systemPrompt: "System prompt",
   userPrompt: "User prompt",
   schemaName: "structured_response",
@@ -25,7 +27,6 @@ function createConfig(apiKey = "secret", apiUrl = "https://opencode.ai/inference
   const values: Record<string, string | number> = {
     OPENCODE_GO_API_KEY: apiKey,
     OPENCODE_GO_API_URL: apiUrl,
-    OPENCODE_GO_MODEL: "deepseek-v4.1-flash",
     OPENCODE_GO_TIMEOUT_MS: "300000",
   }
   return { get: (key: string) => values[key] } as ConfigService
@@ -81,6 +82,7 @@ describe("OpenCodeGoProvider", () => {
     }
     const provider = new OpenCodeGoProvider(createConfig())
     const argsWithoutCacheKey: AiProviderGenerationArgs = {
+      model: generationArgs.model,
       systemPrompt: generationArgs.systemPrompt,
       userPrompt: generationArgs.userPrompt,
       schemaName: generationArgs.schemaName,
@@ -221,7 +223,8 @@ describe("OpenCodeGoProvider", () => {
       provider.generateStructured(generationArgs),
       (error: unknown) => {
         assert.ok(error instanceof AiProviderRequestError)
-        assert.equal(error.details?.provider, "opencode-go")
+        assert.equal(error.details?.provider, AiProviderEnum.OPENCODE_GO)
+        assert.equal(error.details?.model, OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH)
         assert.equal(error.details?.status, 404)
         assert.equal(error.details?.upstreamMessage, "The model is unavailable")
         return true

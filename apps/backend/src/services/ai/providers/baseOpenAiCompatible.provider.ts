@@ -1,10 +1,10 @@
+import { AiProviderEnum } from "@movie-tracker/types"
 import { FetchClient, FetchError, HttpStatus } from "@movie-tracker/utils"
 import { Logger } from "@nestjs/common"
 import { z } from "zod"
 import {
   AiProviderGenerationArgs,
   AiProviderInterface,
-  AiProviderName,
 } from "@/services/ai/aiProvider.interface"
 import {
   AiProviderConfigurationError,
@@ -39,23 +39,21 @@ const openAiChatCompletionResponseSchema = z.object({
 type OpenAiChatCompletionResponse = z.infer<typeof openAiChatCompletionResponseSchema>
 
 export interface BaseOpenAiCompatibleProviderConfig {
-  name: AiProviderName
+  name: AiProviderEnum
   displayName: string
   apiKey?: string
   apiUrl?: string
   defaultApiUrl: string
-  model?: string
   timeoutMs?: number | string
   defaultTimeoutMs: number
   defaultHeaders?: Record<string, string>
 }
 
 export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterface {
-  readonly name: AiProviderName
+  readonly name: AiProviderEnum
   protected readonly logger: Logger
   protected readonly client: FetchClient
   protected readonly apiKey?: string
-  protected readonly model?: string
   protected readonly timeoutMs: number
   private readonly displayName: string
 
@@ -72,7 +70,6 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     const configuredTimeout = Number(config.timeoutMs ?? config.defaultTimeoutMs)
 
     this.apiKey = config.apiKey
-    this.model = config.model
     this.timeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout > 0
       ? configuredTimeout
       : config.defaultTimeoutMs
@@ -115,19 +112,19 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     return this.client.post<unknown>("chat/completions", requestBody, this.createRequestOptions(args))
   }
 
-  private assertConfigured(): void {
+  private assertConfigured(model: string): void {
     if (!this.apiKey) {
       throw new AiProviderConfigurationError({ message: `${this.displayName} API key is not configured.` })
     }
 
-    if (!this.model) {
-      throw new AiProviderConfigurationError({ message: `${this.displayName} model is not configured.` })
+    if (!model) {
+      throw new AiProviderConfigurationError({ message: `${this.displayName} model is not specified.` })
     }
   }
 
   private buildRequestBody(args: AiProviderGenerationArgs): Record<string, unknown> {
     return {
-      model: this.model,
+      model: args.model,
       messages: [
         { role: "system", content: args.systemPrompt },
         { role: "user", content: args.userPrompt },
@@ -157,6 +154,7 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
 
       this.logger.warn({
         provider: this.name,
+        model: args.model,
         schemaName: args.schemaName,
         status,
         upstreamMessage,
@@ -166,6 +164,7 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
         cause: error,
         details: {
           provider: this.name,
+          model: args.model,
           upstreamMessage,
           ...(status !== undefined ? { status } : {}),
         },
@@ -173,12 +172,15 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     }
   }
 
-  private parseChatCompletionResponse(response: unknown, schemaName: string): OpenAiChatCompletionResponse {
+  private parseChatCompletionResponse(
+    response: unknown,
+    args: { model: string, schemaName: string },
+  ): OpenAiChatCompletionResponse {
     const parsed = openAiChatCompletionResponseSchema.safeParse(response)
     if (!parsed.success) {
       throw new AiProviderInvalidResponseError({
         cause: parsed.error,
-        details: { provider: this.name, schemaName },
+        details: { provider: this.name, model: args.model, schemaName: args.schemaName },
       })
     }
 
@@ -187,6 +189,7 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
         message: `${this.displayName} returned an error response.`,
         details: {
           provider: this.name,
+          model: args.model,
           upstreamMessage: parsed.data.error.message,
         },
       })
@@ -197,7 +200,8 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
       const cachedTokens = usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens
       this.logger.debug({
         provider: this.name,
-        schemaName,
+        model: args.model,
+        schemaName: args.schemaName,
         promptTokens: usage.prompt_tokens,
         cachedTokens,
         completionTokens: usage.completion_tokens,
@@ -243,9 +247,12 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
   }
 
   async generateStructured(args: AiProviderGenerationArgs): Promise<unknown> {
-    this.assertConfigured()
+    this.assertConfigured(args.model)
     const rawResponse = await this.executeChatCompletion(args)
-    const parsedResponse = this.parseChatCompletionResponse(rawResponse, args.schemaName)
+    const parsedResponse = this.parseChatCompletionResponse(rawResponse, {
+      model: args.model,
+      schemaName: args.schemaName,
+    })
     return this.extractStructuredContent(parsedResponse, args.schemaName)
   }
 }

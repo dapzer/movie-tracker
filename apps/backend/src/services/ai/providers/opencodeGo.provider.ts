@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { AiProviderEnum } from "@movie-tracker/types"
 import { FetchError, HttpStatus } from "@movie-tracker/utils"
 import { Injectable } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
@@ -10,12 +11,11 @@ import { AI_PROVIDER_DEFAULTS } from "@/shared/schemas/envSchema"
 export class OpenCodeGoProvider extends BaseOpenAiCompatibleProvider {
   constructor(configService: ConfigService) {
     super({
-      name: "opencode-go",
+      name: AiProviderEnum.OPENCODE_GO,
       displayName: "OpenCode Go",
       apiKey: configService.get<string>("OPENCODE_GO_API_KEY"),
       apiUrl: configService.get<string>("OPENCODE_GO_API_URL"),
       defaultApiUrl: AI_PROVIDER_DEFAULTS.opencodeGo.apiUrl,
-      model: configService.get<string>("OPENCODE_GO_MODEL"),
       timeoutMs: configService.get<number>("OPENCODE_GO_TIMEOUT_MS"),
       defaultTimeoutMs: AI_PROVIDER_DEFAULTS.opencodeGo.timeoutMs,
       defaultHeaders: {

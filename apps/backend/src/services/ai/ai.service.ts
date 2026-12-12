@@ -1,36 +1,26 @@
-import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common"
-import { ConfigService } from "@nestjs/config"
+import { AiProviderEnum } from "@movie-tracker/types"
+import { Inject, Injectable, Logger } from "@nestjs/common"
 import { z } from "zod"
 import {
   AiProviderInterface,
-  AiProviderName,
   AiProvidersSymbol,
   AiStructuredGenerationArgs,
 } from "@/services/ai/aiProvider.interface"
 import { AiProviderConfigurationError, AiProviderInvalidResponseError } from "@/shared/errors/ai"
-import { AI_PROVIDER_DEFAULTS } from "@/shared/schemas/envSchema"
 
 @Injectable()
-export class AiService implements OnModuleInit {
+export class AiService {
   private readonly logger = new Logger(AiService.name)
-  private readonly providersMap: ReadonlyMap<string, AiProviderInterface>
+  private readonly providersMap: ReadonlyMap<AiProviderEnum, AiProviderInterface>
 
   constructor(
     @Inject(AiProvidersSymbol)
     providers: AiProviderInterface[],
-    private readonly configService: ConfigService,
   ) {
     this.providersMap = new Map(providers.map(provider => [provider.name, provider]))
   }
 
-  onModuleInit(): void {
-    this.resolveProvider()
-  }
-
-  private resolveProvider(overrideProvider?: AiProviderName): AiProviderInterface {
-    const providerName = overrideProvider
-      ?? this.configService.get<string>("AI_PROVIDER")
-      ?? AI_PROVIDER_DEFAULTS.provider
+  private resolveProvider(providerName: AiProviderEnum): AiProviderInterface {
     const provider = this.providersMap.get(providerName)
 
     if (!provider) {
@@ -46,6 +36,7 @@ export class AiService implements OnModuleInit {
     const provider = this.resolveProvider(args.provider)
 
     const rawResponse = await provider.generateStructured({
+      model: args.model,
       systemPrompt: args.systemPrompt,
       userPrompt: args.userPrompt,
       schemaName: args.schemaName,
@@ -61,6 +52,7 @@ export class AiService implements OnModuleInit {
     if (!parsed.success) {
       this.logger.warn({
         provider: provider.name,
+        model: args.model,
         schemaName: args.schemaName,
         issues: parsed.error.issues,
       }, "AI provider structured response failed schema validation")
@@ -69,6 +61,7 @@ export class AiService implements OnModuleInit {
         cause: parsed.error,
         details: {
           provider: provider.name,
+          model: args.model,
           schemaName: args.schemaName,
           issues: parsed.error.issues.map(issue => ({
             path: issue.path.join("."),

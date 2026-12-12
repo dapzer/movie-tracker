@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 import {
+  AiProviderEnum,
   MediaTypeEnum,
+  OpenCodeGoModelEnum,
   RecommendationInputItemType,
   RecommendationItemType,
 } from "@movie-tracker/types"
@@ -31,6 +33,8 @@ import {
 import { mapTasksWithConcurrency } from "@/shared/utils/mapTasksWithConcurrency"
 import { normalizeRecommendationTitle } from "@/shared/utils/normalizeRecommendationTitle"
 
+const RECOMMENDATION_AI_PROVIDER = AiProviderEnum.OPENCODE_GO
+const RECOMMENDATION_AI_MODEL = OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH
 export const DIRECT_PROMPT_MAX_TOKENS = 24_000
 const TASTE_CHUNK_MAX_TOKENS = 18_000
 const CHARS_PER_TOKEN_ESTIMATE = 3.5
@@ -209,6 +213,8 @@ export class RecommendationGeneratorService {
 
       try {
         const response = await this.aiService.generateStructured({
+          provider: RECOMMENDATION_AI_PROVIDER,
+          model: RECOMMENDATION_AI_MODEL,
           systemPrompt: RECOMMENDATION_CHUNK_SYSTEM_PROMPT,
           userPrompt: buildRecommendationChunkPrompt({
             serializedItems: args.serializedItems,
@@ -305,6 +311,8 @@ export class RecommendationGeneratorService {
 
     try {
       const batch = await this.aiService.generateStructured({
+        provider: RECOMMENDATION_AI_PROVIDER,
+        model: RECOMMENDATION_AI_MODEL,
         systemPrompt: RECOMMENDATION_SYSTEM_PROMPT,
         userPrompt: buildRecommendationUserPrompt({
           tasteContext: args.tasteContext,

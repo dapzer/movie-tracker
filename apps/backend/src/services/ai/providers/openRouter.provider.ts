@@ -1,3 +1,4 @@
+import { AiProviderEnum } from "@movie-tracker/types"
 import { Injectable } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { AiProviderGenerationArgs } from "@/services/ai/aiProvider.interface"
@@ -8,12 +9,11 @@ import { AI_PROVIDER_DEFAULTS } from "@/shared/schemas/envSchema"
 export class OpenRouterProvider extends BaseOpenAiCompatibleProvider {
   constructor(configService: ConfigService) {
     super({
-      name: "openrouter",
+      name: AiProviderEnum.OPENROUTER,
       displayName: "OpenRouter",
       apiKey: configService.get<string>("OPENROUTER_API_KEY"),
       apiUrl: configService.get<string>("OPENROUTER_API_URL"),
       defaultApiUrl: AI_PROVIDER_DEFAULTS.openRouter.apiUrl,
-      model: configService.get<string>("OPENROUTER_MODEL"),
       timeoutMs: configService.get<number>("OPENROUTER_TIMEOUT_MS"),
       defaultTimeoutMs: AI_PROVIDER_DEFAULTS.openRouter.timeoutMs,
       defaultHeaders: {
