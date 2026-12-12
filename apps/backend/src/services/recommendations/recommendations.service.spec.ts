@@ -1,8 +1,9 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { MediaDetailsType, MediaTypeEnum, RecommendationItemType } from "@movie-tracker/types"
+import { MediaDetailsType, MediaRatingType, MediaTypeEnum, RecommendationItemType } from "@movie-tracker/types"
 import { LockAcquisitionError } from "redlock-universal"
+import { MediaRatingRepositoryInterface } from "@/repositories/mediaRating/MediaRatingRepositoryInterface"
 import { RecommendationRepositoryInterface } from "@/repositories/recommendation/RecommendationRepositoryInterface"
 import { GenerateRecommendationsArgsDto } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
 import { RecommendationGeneratorService } from "@/services/recommendationGenerator/recommendationGenerator.service"
@@ -43,6 +44,7 @@ function makeMediaDetails(args: { id?: string, mediaId: number, mediaType: Media
 
 function createHarness(options: {
   repositoryOverrides?: Partial<RecommendationRepositoryInterface>
+  mediaRatings?: MediaRatingType[]
   candidates?: RecommendationItemType[]
   resolveFn?: (args: { title: string, year?: number, type: "movie" | "tv" }) => Promise<{ id: number, type: "movie" | "tv", releaseDate?: string }>
   detailsFn?: (args: { mediaId: number, mediaType: MediaTypeEnum }) => Promise<MediaDetailsType | null>
@@ -128,6 +130,10 @@ function createHarness(options: {
     },
   }
 
+  const mediaRatingRepository = {
+    getByUserIdAndMediaIds: async () => options.mediaRatings ?? [],
+  } as unknown as MediaRatingRepositoryInterface
+
   const drizzle = { runInTransaction: async (fn: () => Promise<unknown>) => fn() }
   const redlock = {
     using: options.redlockFn ?? (async (_key: string, fn: () => Promise<unknown>) => fn()),
@@ -135,6 +141,7 @@ function createHarness(options: {
 
   const service = new RecommendationsService(
     repository,
+    mediaRatingRepository,
     generator as unknown as RecommendationGeneratorService,
     quotaService as unknown as RecommendationQuotaService,
     tmdbResolver as never,
@@ -418,32 +425,48 @@ describe("RecommendationsService", () => {
     assert.equal(quotaCalls.length, 0)
   })
 
-  it("returns stored recommendations for an existing user session", async () => {
+  it("returns stored recommendations with user ratings for an existing user session", async () => {
     const storedDetails = makeMediaDetails({
       mediaId: 123,
       mediaType: MediaTypeEnum.TV,
       title: "Dark",
       releaseDate: "2017-12-01",
     })
+    const storedRating: MediaRatingType = {
+      id: "rating-1",
+      userId,
+      mediaId: 123,
+      mediaType: MediaTypeEnum.TV,
+      rating: 9,
+      mediaDetailsId: storedDetails.id,
+      createdAt: new Date("2026-12-10T10:00:00.000Z"),
+      updatedAt: new Date("2026-12-10T10:00:00.000Z"),
+    }
+    let receivedUserId: string | undefined
     const { service } = createHarness({
       repositoryOverrides: {
-        getRecommendationsBySessionId: async () => [{
-          id: "rec-1",
-          sessionId,
-          mediaId: 123,
-          mediaDetailsId: storedDetails.id,
-          mediaType: MediaTypeEnum.TV,
-          title: "Dark",
-          releaseYear: 2017,
-          reason: "Complex mystery and unconventional storytelling.",
-          mediaDetails: storedDetails,
-          createdAt: new Date("2026-12-12T10:00:00.000Z"),
-        }],
+        getRecommendationsBySessionId: async (_sessionId, targetUserId) => {
+          receivedUserId = targetUserId
+          return [{
+            id: "rec-1",
+            sessionId,
+            mediaId: 123,
+            mediaDetailsId: storedDetails.id,
+            mediaType: MediaTypeEnum.TV,
+            title: "Dark",
+            releaseYear: 2017,
+            reason: "Complex mystery and unconventional storytelling.",
+            mediaDetails: storedDetails,
+            mediaRating: storedRating,
+            createdAt: new Date("2026-12-12T10:00:00.000Z"),
+          }]
+        },
       },
     })
 
     const result = await service.getSessionRecommendations({ sessionId, userId })
 
+    assert.equal(receivedUserId, userId)
     assert.deepEqual(result, {
       sessionId,
       recommendations: [{
@@ -452,8 +475,35 @@ describe("RecommendationsService", () => {
         mediaType: MediaTypeEnum.TV,
         reason: "Complex mystery and unconventional storytelling.",
         mediaDetails: storedDetails,
+        mediaRating: storedRating,
       }],
     })
+  })
+
+  it("attaches existing user ratings to newly generated recommendations", async () => {
+    const existingRating: MediaRatingType = {
+      id: "rating-2",
+      userId,
+      mediaId: 123,
+      mediaType: MediaTypeEnum.TV,
+      rating: 8,
+      mediaDetailsId: "details-id",
+      createdAt: new Date("2026-12-10T10:00:00.000Z"),
+      updatedAt: new Date("2026-12-10T10:00:00.000Z"),
+    }
+    const { service } = createHarness({
+      mediaRatings: [existingRating],
+    })
+
+    const result = await service.refresh({
+      sessionId,
+      userId,
+      items: baseItems,
+      count: 1,
+      scope: "media-list",
+    })
+
+    assert.deepEqual(result.recommendations[0]?.mediaRating, existingRating)
   })
 
   it("returns an empty recommendation list for a newly created session", async () => {

@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common"
+import { DrizzleMediaRatingRepository } from "@/repositories/mediaRating/DrizzleMediaRatingRepository"
+import { MediaRatingRepositorySymbol } from "@/repositories/mediaRating/MediaRatingRepositoryInterface"
 import { DrizzleRecommendationRepository } from "@/repositories/recommendation/DrizzleRecommendationRepository"
 import { RecommendationRepositorySymbol } from "@/repositories/recommendation/RecommendationRepositoryInterface"
 import { MediaDetailsServiceModule } from "@/services/mediaDetails/mediaDetails.module"
@@ -17,6 +19,7 @@ import { TmdbResolverModule } from "@/services/tmdbResolver/tmdbResolver.module"
   providers: [
     RecommendationsService,
     { provide: RecommendationRepositorySymbol, useClass: DrizzleRecommendationRepository },
+    { provide: MediaRatingRepositorySymbol, useClass: DrizzleMediaRatingRepository },
   ],
   exports: [RecommendationsService],
 })

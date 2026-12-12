@@ -11,6 +11,10 @@ import { getMillisecondsFromMins } from "@movie-tracker/utils"
 import { Inject, Injectable, Logger } from "@nestjs/common"
 import { LockAcquisitionError } from "redlock-universal"
 import {
+  MediaRatingRepositoryInterface,
+  MediaRatingRepositorySymbol,
+} from "@/repositories/mediaRating/MediaRatingRepositoryInterface"
+import {
   RecommendationRepositoryInterface,
   RecommendationRepositorySymbol,
 } from "@/repositories/recommendation/RecommendationRepositoryInterface"
@@ -44,6 +48,8 @@ export class RecommendationsService {
   constructor(
     @Inject(RecommendationRepositorySymbol)
     private readonly recommendationRepository: RecommendationRepositoryInterface,
+    @Inject(MediaRatingRepositorySymbol)
+    private readonly mediaRatingRepository: MediaRatingRepositoryInterface,
     private readonly recommendationGeneratorService: RecommendationGeneratorService,
     private readonly recommendationQuotaService: RecommendationQuotaService,
     private readonly tmdbResolverService: TmdbResolverService,
@@ -83,7 +89,10 @@ export class RecommendationsService {
       throw new RecommendationSessionNotFoundError({ sessionId: args.sessionId })
     }
 
-    const storedRecommendations = await this.recommendationRepository.getRecommendationsBySessionId(session.id)
+    const storedRecommendations = await this.recommendationRepository.getRecommendationsBySessionId(
+      session.id,
+      args.userId,
+    )
 
     return {
       sessionId: session.id,
@@ -93,6 +102,7 @@ export class RecommendationsService {
         mediaType: item.mediaType,
         reason: item.reason,
         mediaDetails: item.mediaDetails,
+        ...(item.mediaRating ? { mediaRating: item.mediaRating } : {}),
       })),
     }
   }
@@ -105,6 +115,36 @@ export class RecommendationsService {
     items: Array<{ mediaType: MediaTypeEnum, mediaId: number }>,
   ): Set<string> {
     return new Set(items.map(item => this.getCanonicalMediaKey(item)))
+  }
+
+  private async attachMediaRatings(args: {
+    userId: string
+    recommendations: EnrichedRecommendation[]
+  }): Promise<RecommendationItemType[]> {
+    if (!args.recommendations.length) {
+      return args.recommendations
+    }
+
+    const mediaIds = Array.from(new Set(args.recommendations.map(item => item.mediaDetails.mediaId)))
+    const ratings = await this.mediaRatingRepository.getByUserIdAndMediaIds({
+      userId: args.userId,
+      mediaIds,
+    })
+    const ratingByMediaKey = new Map((ratings ?? []).map(rating => [
+      this.getCanonicalMediaKey({ mediaType: rating.mediaType, mediaId: rating.mediaId }),
+      rating,
+    ]))
+
+    return args.recommendations.map((item) => {
+      const mediaRating = ratingByMediaKey.get(this.getCanonicalMediaKey({
+        mediaType: item.mediaType,
+        mediaId: item.mediaDetails.mediaId,
+      }))
+
+      return mediaRating
+        ? { ...item, mediaRating }
+        : item
+    })
   }
 
   private isLockAcquisitionError(error: unknown): boolean {
@@ -311,9 +351,14 @@ export class RecommendationsService {
         return createdSession
       })
 
+      const recommendationsWithRatings = await this.attachMediaRatings({
+        userId: args.userId,
+        recommendations,
+      })
+
       return {
         sessionId: session.id,
-        recommendations,
+        recommendations: recommendationsWithRatings,
       }
     })
   }
@@ -372,10 +417,17 @@ export class RecommendationsService {
         recommendations,
       })
 
+      const recommendationsWithRatings = await this.attachMediaRatings({
+        userId: args.userId,
+        recommendations,
+      })
+
       return {
         sessionId: args.sessionId,
-        recommendations,
+        recommendations: recommendationsWithRatings,
       }
     })
   }
+
+  н
 }

@@ -21,6 +21,7 @@ import {
   updateMediaRating,
 } from "~/api/mediaRatings/mediaRatingsApi"
 import { MediaRatingsApiQueryKeys } from "~/api/mediaRatings/mediaRatingsApiQueryKeys"
+import { RecommendationsQueryKeys } from "~/api/recommendations/recommendationsApiQueryKeys"
 import { UsersQueryKeys } from "~/api/users/usersApiQueryKeys"
 
 export function useGetMediaRatingByMediaIdApi(args: GetMediaRatingByMediaIdArgs) {
@@ -86,6 +87,9 @@ export function useCreateMediaRatingApi() {
         queryClient.refetchQueries({
           queryKey: [MediaItemsQueryKeys.GET_BY_MEDIA_LIST_ID],
         }),
+        queryClient.refetchQueries({
+          queryKey: [RecommendationsQueryKeys.GET_SESSION],
+        }),
       ])
     },
   })
@@ -112,6 +116,9 @@ export function useUpdateMediaRatingApi() {
         queryClient.refetchQueries({
           queryKey: [MediaItemsQueryKeys.GET_BY_MEDIA_LIST_ID],
         }),
+        queryClient.refetchQueries({
+          queryKey: [RecommendationsQueryKeys.GET_SESSION],
+        }),
       ])
     },
   })
@@ -137,6 +144,9 @@ export function useDeleteMediaRatingApi() {
         }),
         queryClient.refetchQueries({
           queryKey: [MediaItemsQueryKeys.GET_BY_MEDIA_LIST_ID],
+        }),
+        queryClient.refetchQueries({
+          queryKey: [RecommendationsQueryKeys.GET_SESSION],
         }),
       ])
     },

@@ -83,6 +83,7 @@ const runtime = computed(() => {
           v-if="mediaId"
           :media-id="mediaId"
           :media-type="props.recommendation.mediaType"
+          :media-rating="props.recommendation.mediaRating"
           :title="title"
         />
       </div>

@@ -1,4 +1,4 @@
-import type { MediaDetailsType, MediaItemStatusNameEnum, MediaTypeEnum } from "../media"
+import type { MediaDetailsType, MediaItemStatusNameEnum, MediaRatingType, MediaTypeEnum } from "../media"
 
 export interface RecommendationInputItemType {
   title: string
@@ -16,6 +16,7 @@ export interface RecommendationItemType {
   mediaType: MediaTypeEnum
   reason: string
   mediaDetails?: MediaDetailsType
+  mediaRating?: MediaRatingType
 }
 
 export interface RecommendationSessionType {

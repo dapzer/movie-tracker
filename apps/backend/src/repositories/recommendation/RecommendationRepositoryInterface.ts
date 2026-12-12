@@ -14,7 +14,10 @@ export interface RecommendationRepositoryInterface {
     userId: string
   }) => Promise<RecommendationSessionType | undefined>
 
-  getRecommendationsBySessionId: (sessionId: string) => Promise<StoredRecommendationType[]>
+  getRecommendationsBySessionId: (
+    sessionId: string,
+    userId?: string,
+  ) => Promise<StoredRecommendationType[]>
 
   addRecommendations: (args: {
     sessionId: string

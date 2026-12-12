@@ -1,7 +1,8 @@
-import { mediaDetails, mediaRecommendations, recommendationSessions } from "@movie-tracker/database"
-import { and, asc, eq } from "@movie-tracker/database/drizzle"
+import { mediaDetails, mediaRatings, mediaRecommendations, recommendationSessions } from "@movie-tracker/database"
+import { and, asc, eq, sql } from "@movie-tracker/database/drizzle"
 import {
   MediaDetailsType,
+  MediaRatingType,
   MediaTypeEnum,
   RecommendationSessionType,
   StoredRecommendationType,
@@ -15,6 +16,7 @@ import { parseReleaseYear } from "@/shared/utils/parseReleaseYear"
 type RecommendationSessionRow = typeof recommendationSessions.$inferSelect
 type MediaRecommendationRow = typeof mediaRecommendations.$inferSelect
 type MediaDetailsRow = typeof mediaDetails.$inferSelect
+type MediaRatingRow = typeof mediaRatings.$inferSelect
 
 @Injectable()
 export class DrizzleRecommendationRepository implements RecommendationRepositoryInterface {
@@ -46,11 +48,30 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     }
   }
 
+  private convertMediaRatingToInterface(row?: MediaRatingRow | null): MediaRatingType | undefined {
+    if (!row) {
+      return undefined
+    }
+
+    return {
+      id: row.id,
+      userId: row.userId,
+      mediaId: row.mediaId,
+      mediaType: MediaTypeEnum[row.mediaType.toUpperCase() as keyof typeof MediaTypeEnum],
+      rating: row.rating,
+      mediaDetailsId: row.mediaDetailsId ?? "",
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }
+  }
+
   private convertRecommendationToInterface(args: {
     recommendation: MediaRecommendationRow
     mediaDetails: MediaDetailsRow
+    mediaRating?: MediaRatingRow | null
   }): StoredRecommendationType {
     const details = this.convertMediaDetailsToInterface(args.mediaDetails)
+    const mediaRating = this.convertMediaRatingToInterface(args.mediaRating)
     return {
       id: args.recommendation.id,
       sessionId: args.recommendation.sessionId,
@@ -61,6 +82,7 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
       releaseYear: parseReleaseYear(details.releaseDate) ?? 0,
       reason: args.recommendation.reason,
       mediaDetails: details,
+      ...(mediaRating ? { mediaRating } : {}),
       createdAt: args.recommendation.createdAt,
     }
   }
@@ -90,11 +112,24 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     return session ? this.convertSessionToInterface(session) : undefined
   }
 
-  async getRecommendationsBySessionId(sessionId: string) {
+  async getRecommendationsBySessionId(sessionId: string, userId?: string) {
+    const mediaRatingsJoinCondition = userId
+      ? and(
+          eq(mediaRatings.userId, userId),
+          eq(mediaRatings.mediaId, mediaRecommendations.mediaId),
+          eq(mediaRatings.mediaType, mediaRecommendations.mediaType),
+        )
+      : sql`false`
+
     const rows = await this.drizzle.client
-      .select({ recommendation: mediaRecommendations, mediaDetails })
+      .select({
+        recommendation: mediaRecommendations,
+        mediaDetails,
+        mediaRating: mediaRatings,
+      })
       .from(mediaRecommendations)
       .innerJoin(mediaDetails, eq(mediaDetails.id, mediaRecommendations.mediaDetailsId))
+      .leftJoin(mediaRatings, mediaRatingsJoinCondition)
       .where(eq(mediaRecommendations.sessionId, sessionId))
       .orderBy(asc(mediaRecommendations.createdAt), asc(mediaRecommendations.id))
 

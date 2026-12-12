@@ -2,6 +2,7 @@ import { MediaTypeEnum } from "@movie-tracker/types"
 import { createZodDto } from "nestjs-zod"
 import { z } from "zod"
 import { MediaDetailsDto } from "@/services/mediaDetails/dto/mediaDetails.dto"
+import { MediaRatingDto } from "@/services/mediaRatings/dto/mediaRating.dto"
 import { recommendationItemSchema } from "@/services/recommendationGenerator/recommendation.schemas"
 
 const recommendationItemDtoSchema = recommendationItemSchema.extend({
@@ -12,6 +13,7 @@ const recommendationItemDtoSchema = recommendationItemSchema.extend({
     example: "Recommended for its intense atmosphere and unconventional revenge story.",
   }),
   mediaDetails: MediaDetailsDto.schema,
+  mediaRating: MediaRatingDto.schema.optional(),
 })
 
 const createRecommendationSessionResponseDtoSchema = z.object({

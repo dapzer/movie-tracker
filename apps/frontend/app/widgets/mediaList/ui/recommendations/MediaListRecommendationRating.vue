@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import type { MediaTypeEnum } from "@movie-tracker/types"
+import type { MediaRatingType, MediaTypeEnum } from "@movie-tracker/types"
 import { computed, ref } from "vue"
-import { useGetMediaRatingByMediaIdApi } from "~/api/mediaRatings/useMediaRatingsApi"
 import { MediaRatingSelectModal } from "~/entities/mediaRating"
 import { useAuth } from "~/shared/composables/useAuth"
 import { UiAvatar } from "~/shared/ui/UiAvatar"
@@ -13,13 +12,13 @@ interface MediaListRecommendationRatingProps {
   mediaId: number
   mediaType: MediaTypeEnum
   title: string
+  mediaRating?: MediaRatingType
 }
 
 const props = defineProps<MediaListRecommendationRatingProps>()
 const isOpenModal = ref(false)
 const { profile } = useAuth()
-const getMediaRatingApi = useGetMediaRatingByMediaIdApi({ mediaId: props.mediaId })
-const currentRating = computed(() => getMediaRatingApi.data.value?.rating)
+const currentRating = computed(() => props.mediaRating?.rating)
 </script>
 
 <template>
@@ -75,7 +74,7 @@ const currentRating = computed(() => getMediaRatingApi.data.value?.rating)
     v-model="isOpenModal"
     :media-id="props.mediaId"
     :media-type="props.mediaType"
-    :current-rating="getMediaRatingApi.data.value"
+    :current-rating="props.mediaRating"
     :title="props.title"
   />
 </template>
