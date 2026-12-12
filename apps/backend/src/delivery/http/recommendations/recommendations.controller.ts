@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Post, UseGuards } from "@nestjs/common"
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UseGuards } from "@nestjs/common"
 import { AuthGuard } from "@/services/auth/guards/auth.guard"
 import { GenerateRecommendationsDto } from "@/services/recommendations/dto/generateRecommendations.dto"
 import { RecommendationSessionParamsDto } from "@/services/recommendations/dto/recommendation.dto"
@@ -7,6 +7,8 @@ import { UserDto } from "@/services/users/dto/user.dto"
 import { User } from "@/services/users/user.decorator"
 import {
   CreateRecommendationsDocs,
+  CreateRecommendationSessionDocs,
+  GetRecommendationSessionDocs,
   RecommendationsControllerDocs,
   RefreshRecommendationsDocs,
 } from "./recommendations.controller.docs"
@@ -15,6 +17,30 @@ import {
 @RecommendationsControllerDocs()
 export class RecommendationsController {
   constructor(private readonly recommendationsService: RecommendationsService) {}
+
+  @Post("sessions")
+  @CreateRecommendationSessionDocs()
+  @UseGuards(AuthGuard)
+  async createRecommendationSession(
+    @User() user: UserDto,
+  ) {
+    return this.recommendationsService.createSession({
+      userId: user.id,
+    })
+  }
+
+  @Get("sessions/:sessionId")
+  @GetRecommendationSessionDocs()
+  @UseGuards(AuthGuard)
+  async getRecommendationSession(
+    @Param() params: RecommendationSessionParamsDto,
+    @User() user: UserDto,
+  ) {
+    return this.recommendationsService.getSessionRecommendations({
+      sessionId: params.sessionId,
+      userId: user.id,
+    })
+  }
 
   @Post()
   @CreateRecommendationsDocs()

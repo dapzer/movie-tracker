@@ -1324,6 +1324,7 @@ export default {
       errors: {
         rateLimit: "You have used all available generations. Try again after the limit resets.",
         noMatchingItems: "No titles in your list match the selected filters.",
+        sessionBusy: "Recommendations for this session are already being generated. Please wait for it to finish.",
         generation: "Could not generate recommendations. Please try again.",
       },
     },

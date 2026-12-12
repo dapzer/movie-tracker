@@ -57,6 +57,10 @@ export interface RecommendationLimitType {
 
 export type MediaListRecommendationsLimitType = RecommendationLimitType
 
+export interface CreateRecommendationSessionResponseType {
+  sessionId: string
+}
+
 export interface RecommendationResponseType {
   sessionId: string
   recommendations: RecommendationItemType[]

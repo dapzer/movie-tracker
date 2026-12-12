@@ -1,4 +1,4 @@
-import type { MediaListType } from "@movie-tracker/types"
+import type { MediaListType, RecommendationResponseType } from "@movie-tracker/types"
 import type { UseQueryOptions } from "@tanstack/vue-query"
 import type { MediaListCreateCloneApiTypes, MediaListGenerateRecommendationsApiTypes, MediaListUpdateApiTypes } from "~/api/mediaLists/mediaListsApiTypes"
 import { useRequestHeaders } from "#app"
@@ -17,6 +17,7 @@ import {
   updateMediaListsApi,
 } from "~/api/mediaLists/mediaListsApi"
 import { MediaListsQueryKeys } from "~/api/mediaLists/mediaListsApiQueryKeys"
+import { RecommendationsQueryKeys } from "~/api/recommendations/recommendationsApiQueryKeys"
 
 export function useGetMediaListsApi(options?: Omit<UseQueryOptions, "queryKey" | "queryFn">) {
   return useQuery({
@@ -121,6 +122,18 @@ export function useGenerateMediaListRecommendationsApi() {
       body: MediaListGenerateRecommendationsApiTypes
       signal?: AbortSignal
     }) => await generateMediaListRecommendationsApi(args.mediaListId, args.body, { signal: args.signal }),
+    onSuccess: (data) => {
+      queryClient.setQueryData<RecommendationResponseType>(
+        [RecommendationsQueryKeys.GET_SESSION, data.sessionId],
+        oldData => ({
+          sessionId: data.sessionId,
+          recommendations: [
+            ...(oldData?.recommendations ?? []),
+            ...data.recommendations,
+          ],
+        }),
+      )
+    },
     onSettled: async (_data, error, variables) => {
       if (error instanceof Error && error.name === "AbortError") {
         return

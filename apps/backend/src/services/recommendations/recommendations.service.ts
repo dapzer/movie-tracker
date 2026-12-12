@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import {
+  CreateRecommendationSessionResponseType,
   MediaDetailsType,
   MediaTypeEnum,
   RecommendationItemType,
@@ -56,6 +57,44 @@ export class RecommendationsService {
     scope: RecommendationQuotaScope
   }): Promise<RecommendationLimitType> {
     return this.recommendationQuotaService.getLimit(args)
+  }
+
+  async createSession(args: {
+    userId: string
+  }): Promise<CreateRecommendationSessionResponseType> {
+    const session = await this.recommendationRepository.createSession({
+      userId: args.userId,
+    })
+
+    return {
+      sessionId: session.id,
+    }
+  }
+
+  async getSessionRecommendations(args: {
+    sessionId: string
+    userId: string
+  }): Promise<RecommendationResponseType> {
+    const session = await this.recommendationRepository.getSessionByIdAndUserId({
+      sessionId: args.sessionId,
+      userId: args.userId,
+    })
+    if (!session) {
+      throw new RecommendationSessionNotFoundError({ sessionId: args.sessionId })
+    }
+
+    const storedRecommendations = await this.recommendationRepository.getRecommendationsBySessionId(session.id)
+
+    return {
+      sessionId: session.id,
+      recommendations: storedRecommendations.map(item => ({
+        title: item.title,
+        releaseYear: item.releaseYear,
+        mediaType: item.mediaType,
+        reason: item.reason,
+        mediaDetails: item.mediaDetails,
+      })),
+    }
   }
 
   private getCanonicalMediaKey(args: { mediaType: MediaTypeEnum, mediaId: number }): string {

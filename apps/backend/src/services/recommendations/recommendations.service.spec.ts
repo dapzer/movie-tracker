@@ -407,4 +407,103 @@ describe("RecommendationsService", () => {
     assert.equal(repositoryCalls.createSession, 0)
     assert.equal(repositoryCalls.addRecommendations, 0)
   })
+
+  it("creates an empty recommendation session without consuming quota", async () => {
+    const { service, repositoryCalls, quotaCalls } = createHarness()
+
+    const result = await service.createSession({ userId })
+
+    assert.deepEqual(result, { sessionId })
+    assert.equal(repositoryCalls.createSession, 1)
+    assert.equal(quotaCalls.length, 0)
+  })
+
+  it("returns stored recommendations for an existing user session", async () => {
+    const storedDetails = makeMediaDetails({
+      mediaId: 123,
+      mediaType: MediaTypeEnum.TV,
+      title: "Dark",
+      releaseDate: "2017-12-01",
+    })
+    const { service } = createHarness({
+      repositoryOverrides: {
+        getRecommendationsBySessionId: async () => [{
+          id: "rec-1",
+          sessionId,
+          mediaId: 123,
+          mediaDetailsId: storedDetails.id,
+          mediaType: MediaTypeEnum.TV,
+          title: "Dark",
+          releaseYear: 2017,
+          reason: "Complex mystery and unconventional storytelling.",
+          mediaDetails: storedDetails,
+          createdAt: new Date("2026-12-12T10:00:00.000Z"),
+        }],
+      },
+    })
+
+    const result = await service.getSessionRecommendations({ sessionId, userId })
+
+    assert.deepEqual(result, {
+      sessionId,
+      recommendations: [{
+        title: "Dark",
+        releaseYear: 2017,
+        mediaType: MediaTypeEnum.TV,
+        reason: "Complex mystery and unconventional storytelling.",
+        mediaDetails: storedDetails,
+      }],
+    })
+  })
+
+  it("returns an empty recommendation list for a newly created session", async () => {
+    const { service } = createHarness({
+      repositoryOverrides: {
+        getRecommendationsBySessionId: async () => [],
+      },
+    })
+
+    const result = await service.getSessionRecommendations({ sessionId, userId })
+
+    assert.deepEqual(result, {
+      sessionId,
+      recommendations: [],
+    })
+  })
+
+  it("throws RecommendationSessionNotFoundError when reading a missing or foreign session", async () => {
+    const { service } = createHarness({
+      repositoryOverrides: {
+        getSessionByIdAndUserId: async () => undefined,
+      },
+    })
+
+    await assert.rejects(
+      service.getSessionRecommendations({ sessionId, userId }),
+      RecommendationSessionNotFoundError,
+    )
+  })
+
+  it("generates initial recommendations when refreshing an empty session", async () => {
+    const { service, repositoryCalls, quotaCalls, getLastGeneratorArgs } = createHarness({
+      repositoryOverrides: {
+        getRecommendationsBySessionId: async () => [],
+      },
+    })
+
+    const result = await service.refresh({
+      sessionId,
+      userId,
+      items: baseItems,
+      count: 1,
+      scope: "media-list",
+    })
+
+    assert.equal(result.sessionId, sessionId)
+    assert.equal(result.recommendations.length, 1)
+    assert.deepEqual(getLastGeneratorArgs()?.previousRecommendations, [])
+    assert.equal(getLastGeneratorArgs()?.cacheKey, sessionId)
+    assert.equal(repositoryCalls.addRecommendations, 1)
+    assert.deepEqual(quotaCalls, [{ userId, scope: "media-list" }])
+  })
 })

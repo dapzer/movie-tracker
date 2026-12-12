@@ -14,12 +14,18 @@ const recommendationItemDtoSchema = recommendationItemSchema.extend({
   mediaDetails: MediaDetailsDto.schema,
 })
 
+const createRecommendationSessionResponseDtoSchema = z.object({
+  sessionId: z.uuid().meta({ format: "uuid" }),
+})
+
 const recommendationResponseDtoSchema = z.object({
   sessionId: z.uuid().meta({ format: "uuid" }),
   recommendations: z.array(recommendationItemDtoSchema),
 })
 
 export class RecommendationItemDto extends createZodDto(recommendationItemDtoSchema) {}
+
+export class CreateRecommendationSessionResponseDto extends createZodDto(createRecommendationSessionResponseDtoSchema) {}
 
 export class RecommendationResponseDto extends createZodDto(recommendationResponseDtoSchema) {}
 
