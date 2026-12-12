@@ -7,7 +7,7 @@ import {
   RecommendationInputItemType,
   RecommendationItemType,
 } from "@movie-tracker/types"
-import { Injectable, Logger } from "@nestjs/common"
+import { Injectable } from "@nestjs/common"
 import { AiService } from "@/services/ai/ai.service"
 import {
   AcceptRecommendationCandidatesFn,
@@ -45,8 +45,6 @@ const TASTE_CHUNK_CONCURRENCY = 10
 
 @Injectable()
 export class RecommendationGeneratorService {
-  private readonly logger = new Logger(RecommendationGeneratorService.name)
-
   constructor(private readonly aiService: AiService) {}
 
   private sanitizeTableCell(value?: string): string {
@@ -242,12 +240,6 @@ export class RecommendationGeneratorService {
         }
 
         const isTokenLimit = error instanceof AiProviderTokenLimitError
-        this.logger.warn({
-          chunkIndex: args.chunkIndex,
-          chunksCount: args.chunksCount,
-          attempt: attempt + 1,
-          isTokenLimit,
-        }, "Taste summary chunk attempt failed")
 
         if (attempt + 1 >= CHUNK_SUMMARY_ATTEMPTS) {
           throw error
@@ -277,12 +269,6 @@ export class RecommendationGeneratorService {
 
     const serializedChunks = this.splitLinesByTokenBudget(formattedLines, TASTE_CHUNK_MAX_TOKENS)
     const chunksCount = serializedChunks.length
-
-    this.logger.debug({
-      itemsCount: items.length,
-      estimatedTokens,
-      chunksCount,
-    }, "Input list exceeded direct prompt token budget, falling back to chunked taste summaries")
 
     const tasteSummaries = await mapTasksWithConcurrency({
       items: serializedChunks.map((chunk, chunkIndex) => ({ serializedItems: chunk, chunkIndex })),
@@ -344,12 +330,6 @@ export class RecommendationGeneratorService {
       }
 
       const tokenLimitRetry = error instanceof AiProviderTokenLimitError
-      this.logger.warn({
-        attempt: args.attempt + 1,
-        missingCount: args.missingCount,
-        candidateCount,
-        tokenLimitRetry,
-      }, "Recommendation generation attempt returned invalid structured output")
 
       if (args.attempt >= TOP_UP_ATTEMPTS) {
         throw error
@@ -418,11 +398,6 @@ export class RecommendationGeneratorService {
 
       if (!filtered.accepted.length) {
         validationFeedback = "All returned recommendations were duplicates or already present in the exclusion lists. Return only new, real titles."
-        this.logger.warn({
-          attempt: attempt + 1,
-          missingCount,
-          rejectedCount: filtered.rejected.length,
-        }, "All recommendation candidates were filtered out")
         continue
       }
 
@@ -438,21 +413,7 @@ export class RecommendationGeneratorService {
 
       this.addToExclusionMap(excludedByIdentity, filtered.accepted)
       validationFeedback = `Only ${acceptance.accepted.length} valid recommendations remained after filtering and catalog verification. Return only real, distinct titles that are not in the exclusion lists.`
-
-      this.logger.warn({
-        attempt: attempt + 1,
-        requestedCount: args.count,
-        generatedCount: acceptedResults.length,
-        acceptedInAttempt: acceptance.accepted.length,
-        rejectedInAttempt: filtered.rejected.length + acceptance.rejected.length,
-      }, "Recommendation attempt fell short of target count, requesting top-up")
     }
-
-    this.logger.error({
-      requestedCount: args.count,
-      generatedCount: acceptedResults.length,
-      attempts: TOP_UP_ATTEMPTS + 1,
-    }, "Exhausted recommendation generation attempts")
 
     throw new RecommendationGenerationError({
       details: {

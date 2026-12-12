@@ -56,11 +56,6 @@ export class OpenCodeGoProvider extends BaseOpenAiCompatibleProvider {
         throw error
       }
 
-      this.logger.warn(
-        { schemaName: args.schemaName },
-        "Structured json_schema response_format is unavailable, falling back to json_object",
-      )
-
       return super.sendChatCompletion({
         ...requestBody,
         messages: [

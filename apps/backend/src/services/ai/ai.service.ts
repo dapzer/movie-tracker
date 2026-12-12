@@ -1,5 +1,5 @@
 import { AiProviderEnum } from "@movie-tracker/types"
-import { Inject, Injectable, Logger } from "@nestjs/common"
+import { Inject, Injectable } from "@nestjs/common"
 import { z } from "zod"
 import {
   AiProviderInterface,
@@ -10,7 +10,6 @@ import { AiProviderConfigurationError, AiProviderInvalidResponseError } from "@/
 
 @Injectable()
 export class AiService {
-  private readonly logger = new Logger(AiService.name)
   private readonly providersMap: ReadonlyMap<AiProviderEnum, AiProviderInterface>
 
   constructor(
@@ -51,13 +50,6 @@ export class AiService {
 
     const parsed = args.schema.safeParse(rawResponse)
     if (!parsed.success) {
-      this.logger.warn({
-        provider: provider.name,
-        model: args.model,
-        schemaName: args.schemaName,
-        issues: parsed.error.issues,
-      }, "AI provider structured response failed schema validation")
-
       throw new AiProviderInvalidResponseError({
         cause: parsed.error,
         details: {

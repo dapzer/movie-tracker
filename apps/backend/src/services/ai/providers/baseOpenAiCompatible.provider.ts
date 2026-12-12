@@ -1,6 +1,5 @@
 import { AiModelType, AiProviderEnum, AiTokenUsageType, AiUsageEventType } from "@movie-tracker/types"
 import { FetchClient, FetchError, HttpStatus } from "@movie-tracker/utils"
-import { Logger } from "@nestjs/common"
 import { z } from "zod"
 import {
   AiProviderGenerationArgs,
@@ -51,7 +50,6 @@ export interface BaseOpenAiCompatibleProviderConfig {
 
 export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterface {
   readonly name: AiProviderEnum
-  protected readonly logger: Logger
   protected readonly client: FetchClient
   protected readonly apiKey?: string
   protected readonly timeoutMs: number
@@ -60,7 +58,6 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
   protected constructor(config: BaseOpenAiCompatibleProviderConfig) {
     this.name = config.name
     this.displayName = config.displayName
-    this.logger = new Logger(config.displayName)
 
     const configuredApiUrl = config.apiUrl || config.defaultApiUrl
     const normalizedApiUrl = configuredApiUrl.replace(/\/+$/, "")
@@ -152,14 +149,6 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
       const status = error instanceof FetchError ? error.statusCode : undefined
       const upstreamMessage = error instanceof Error ? error.message : String(error)
 
-      this.logger.warn({
-        provider: this.name,
-        model: args.model,
-        schemaName: args.schemaName,
-        status,
-        upstreamMessage,
-      }, "AI provider request failed")
-
       throw new AiProviderRequestError({
         cause: error,
         details: {
@@ -235,33 +224,16 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     }
 
     const tokenUsage = this.extractTokenUsage(parsed.data)
-    if (tokenUsage) {
-      this.logger.debug({
-        provider: this.name,
-        model: args.model,
-        schemaName: args.schemaName,
-        promptTokens: tokenUsage.promptTokens,
-        cachedTokens: tokenUsage.cachedTokens,
-        completionTokens: tokenUsage.completionTokens,
-        totalTokens: tokenUsage.totalTokens,
-      }, "AI provider usage")
-
-      if (args.onUsage) {
-        try {
-          args.onUsage({
-            provider: this.name,
-            model: args.model,
-            ...tokenUsage,
-          })
-        }
-        catch (error) {
-          this.logger.warn({
-            err: error,
-            provider: this.name,
-            model: args.model,
-            schemaName: args.schemaName,
-          }, "AI usage callback failed")
-        }
+    if (tokenUsage && args.onUsage) {
+      try {
+        args.onUsage({
+          provider: this.name,
+          model: args.model,
+          ...tokenUsage,
+        })
+      }
+      catch {
+        // Ignore usage callback errors
       }
     }
 

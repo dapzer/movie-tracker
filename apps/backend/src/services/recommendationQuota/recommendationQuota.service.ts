@@ -1,6 +1,6 @@
 import { RecommendationLimitType } from "@movie-tracker/types"
 import { ThrottlerStorageRedisService } from "@nest-lab/throttler-storage-redis"
-import { Injectable, Logger } from "@nestjs/common"
+import { Injectable } from "@nestjs/common"
 import { InjectThrottlerStorage } from "@nestjs/throttler"
 import {
   RECOMMENDATION_QUOTA_SCOPES,
@@ -41,8 +41,6 @@ export interface RecommendationQuotaKeyArgs {
 
 @Injectable()
 export class RecommendationQuotaService {
-  private readonly logger = new Logger(RecommendationQuotaService.name)
-
   constructor(
     @InjectThrottlerStorage()
     private readonly throttlerStorage: ThrottlerStorageRedisService,
@@ -81,12 +79,8 @@ export class RecommendationQuotaService {
       const key = this.buildQuotaKey(args)
       await this.throttlerStorage.redis.call("EVAL", REFUND_QUOTA_LUA, "1", key)
     }
-    catch (error) {
-      this.logger.warn({
-        err: error,
-        userId: args.userId,
-        scope: args.scope,
-      }, "Failed to refund recommendation quota after error")
+    catch {
+      // Ignore refund errors to preserve the original failure
     }
   }
 

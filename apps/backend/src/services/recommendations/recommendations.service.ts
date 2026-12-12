@@ -8,7 +8,7 @@ import {
   RecommendationResponseType,
 } from "@movie-tracker/types"
 import { getMillisecondsFromMins } from "@movie-tracker/utils"
-import { Inject, Injectable, Logger } from "@nestjs/common"
+import { Inject, Injectable } from "@nestjs/common"
 import { LockAcquisitionError } from "redlock-universal"
 import {
   MediaRatingRepositoryInterface,
@@ -75,8 +75,6 @@ function createTokenUsageAccumulator() {
 
 @Injectable()
 export class RecommendationsService {
-  private readonly logger = new Logger(RecommendationsService.name)
-
   constructor(
     @Inject(RecommendationRepositorySymbol)
     private readonly recommendationRepository: RecommendationRepositoryInterface,
@@ -218,11 +216,6 @@ export class RecommendationsService {
     })
 
     if (!fallbackMatch) {
-      this.logger.warn({
-        title: recommendation.title,
-        releaseYear: recommendation.releaseYear,
-        mediaType: recommendation.mediaType,
-      }, "Rejected recommendation because it could not be resolved in TMDB")
       return null
     }
 
@@ -231,13 +224,6 @@ export class RecommendationsService {
       resolvedYear !== undefined
       && Math.abs(resolvedYear - recommendation.releaseYear) > TMDB_FALLBACK_YEAR_TOLERANCE
     ) {
-      this.logger.warn({
-        title: recommendation.title,
-        expectedYear: recommendation.releaseYear,
-        resolvedYear,
-        mediaId: fallbackMatch.id,
-        mediaType: recommendation.mediaType,
-      }, "Rejected TMDB fallback match due to release year mismatch")
       return null
     }
 
@@ -256,11 +242,6 @@ export class RecommendationsService {
     })
 
     if (!mediaDetails) {
-      this.logger.warn({
-        title: args.recommendation.title,
-        mediaType: args.recommendation.mediaType,
-        mediaId: args.mediaId,
-      }, "Rejected recommendation because media details could not be loaded")
       return null
     }
 
@@ -303,11 +284,6 @@ export class RecommendationsService {
       })
 
       if (args.excludedMediaKeys.has(mediaKey)) {
-        this.logger.warn({
-          title: recommendation.title,
-          mediaType: recommendation.mediaType,
-          mediaId: resolved.id,
-        }, "Rejected duplicate or excluded recommendation after TMDB resolution")
         rejected.push(recommendation)
         continue
       }
@@ -380,13 +356,8 @@ export class RecommendationsService {
         totalTokens: usage.totalTokens,
       })))
     }
-    catch (error) {
-      this.logger.error({
-        err: error,
-        userId: args.userId,
-        sessionId: args.sessionId,
-        usages: args.usages,
-      }, "Failed to save recommendation token usage")
+    catch {
+      // Ignore token usage persistence errors
     }
   }
 
