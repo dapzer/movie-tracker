@@ -49,7 +49,8 @@ export class OpenCodeGoProvider extends BaseOpenAiCompatibleProvider {
     }
     catch (error) {
       if (
-        !(error instanceof FetchError)
+        args.signal?.aborted
+        || !(error instanceof FetchError)
         || error.statusCode !== HttpStatus.BAD_REQUEST
         || !/response_format.*unavailable/i.test(error.message)
       ) {

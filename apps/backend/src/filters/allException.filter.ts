@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import { HttpAdapterHost } from "@nestjs/core"
 import { ZodValidationException } from "nestjs-zod"
 import { ZodError } from "zod"
+import { isRequestAbortedError } from "@/shared/utils/requestAbort"
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -14,6 +15,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const { httpAdapter } = this.httpAdapterHost
 
     const ctx = host.switchToHttp()
+
+    if (isRequestAbortedError(exception)) {
+      const response = ctx.getResponse()
+      if (response?.destroyed || response?.closed || response?.writableEnded) {
+        return
+      }
+
+      const path = httpAdapter.getRequestUrl(ctx.getRequest())
+      httpAdapter.reply(response, {
+        statusCode: 499,
+        message: "Client closed request",
+        timestamp: new Date().toISOString(),
+        path,
+      }, 499)
+      return
+    }
 
     const httpStatus
       = exception instanceof HttpException

@@ -12,6 +12,7 @@ import {
   AiProviderRequestError,
   AiProviderTokenLimitError,
 } from "@/shared/errors/ai"
+import { combineAbortSignals, throwIfAborted } from "@/shared/utils/requestAbort"
 
 const openAiChatCompletionResponseSchema = z.object({
   choices: z.array(z.object({
@@ -91,10 +92,11 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
   protected createRequestOptions(args: AiProviderGenerationArgs) {
     const extraHeaders = this.getExtraHeaders(args)
     const retries = args.retryCount ?? 1
+    const signal = combineAbortSignals(AbortSignal.timeout(this.timeoutMs), args.signal)
 
     return {
       ...(Object.keys(extraHeaders).length > 0 ? { headers: extraHeaders } : {}),
-      signal: AbortSignal.timeout(this.timeoutMs),
+      signal,
       retries: {
         [HttpStatus.TOO_MANY_REQUESTS]: retries,
         [HttpStatus.SERVICE_UNAVAILABLE]: retries,
@@ -142,10 +144,16 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
   }
 
   private async executeChatCompletion(args: AiProviderGenerationArgs): Promise<unknown> {
+    throwIfAborted(args.signal)
+
     try {
       return await this.sendChatCompletion(this.buildRequestBody(args), args)
     }
     catch (error) {
+      if (args.signal?.aborted) {
+        throwIfAborted(args.signal)
+      }
+
       const status = error instanceof FetchError ? error.statusCode : undefined
       const upstreamMessage = error instanceof Error ? error.message : String(error)
 

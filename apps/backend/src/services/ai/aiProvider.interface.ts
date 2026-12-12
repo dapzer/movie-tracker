@@ -14,6 +14,7 @@ export interface AiProviderGenerationArgs {
   maxTokens?: number
   disableReasoning?: boolean
   retryCount?: number
+  signal?: AbortSignal
   onUsage?: (usage: AiUsageEventType) => void
 }
 

@@ -239,6 +239,7 @@ export class MediaListsService {
     userId: string
     count: number
     sessionId: string
+    signal?: AbortSignal
   } & MediaListRecommendationsSourceFiltersType) {
     await this.validateIsListOwner(args.mediaListId, args.userId)
 
@@ -262,6 +263,7 @@ export class MediaListsService {
       count: args.count,
       scope: "media-list",
       excludeMediaItems,
+      signal: args.signal,
     })
   }
 

@@ -34,10 +34,18 @@ import { RecommendationSessionBusyError, RecommendationSessionNotFoundError } fr
 import { TmdbNotFoundError } from "@/shared/errors/tmdb"
 import { mapTasksWithConcurrency } from "@/shared/utils/mapTasksWithConcurrency"
 import { parseReleaseYear } from "@/shared/utils/parseReleaseYear"
+import {
+  combineAbortSignals,
+  isRequestAbortedError,
+  raceWithAbort,
+  throwIfAborted,
+} from "@/shared/utils/requestAbort"
 
 const ENRICH_CONCURRENCY = 10
 const TMDB_FALLBACK_YEAR_TOLERANCE = 2
 const RECOMMENDATION_REFRESH_LOCK_TTL_MS = getMillisecondsFromMins(10)
+const RECOMMENDATION_REFRESH_LOCK_RETRY_ATTEMPTS = 3
+const RECOMMENDATION_REFRESH_LOCK_RETRY_DELAY_MS = 100
 
 type EnrichedRecommendation = RecommendationItemType & { mediaDetails: MediaDetailsType }
 
@@ -256,6 +264,7 @@ export class RecommendationsService {
   private async resolveAndDeduplicateSlice(args: {
     slice: RecommendationItemType[]
     excludedMediaKeys: Set<string>
+    signal?: AbortSignal
   }): Promise<{
     uniqueToEnrich: Array<{ recommendation: RecommendationItemType, mediaId: number }>
     rejected: RecommendationItemType[]
@@ -263,9 +272,10 @@ export class RecommendationsService {
     const resolvedSlice = await mapTasksWithConcurrency({
       items: args.slice,
       concurrency: ENRICH_CONCURRENCY,
+      signal: args.signal,
       fn: async recommendation => ({
         recommendation,
-        resolved: await this.resolveCandidate(recommendation),
+        resolved: await raceWithAbort(this.resolveCandidate(recommendation), args.signal),
       }),
     })
 
@@ -297,6 +307,7 @@ export class RecommendationsService {
 
   private createAcceptCandidatesHandler(
     excludedMediaKeys: Set<string>,
+    signal?: AbortSignal,
   ): AcceptRecommendationCandidatesFn<EnrichedRecommendation> {
     return async ({ candidates, neededCount }) => {
       const accepted: EnrichedRecommendation[] = []
@@ -308,7 +319,7 @@ export class RecommendationsService {
         const slice = candidates.slice(cursor, cursor + remainingNeeded)
         cursor += slice.length
 
-        const resolved = await this.resolveAndDeduplicateSlice({ slice, excludedMediaKeys })
+        const resolved = await this.resolveAndDeduplicateSlice({ slice, excludedMediaKeys, signal })
         rejected.push(...resolved.rejected)
 
         if (!resolved.uniqueToEnrich.length) {
@@ -318,7 +329,8 @@ export class RecommendationsService {
         const enrichedSlice = await mapTasksWithConcurrency({
           items: resolved.uniqueToEnrich,
           concurrency: ENRICH_CONCURRENCY,
-          fn: item => this.enrichCandidate(item),
+          signal,
+          fn: item => raceWithAbort(this.enrichCandidate(item), signal),
         })
 
         enrichedSlice.forEach((enriched, index) => {
@@ -370,17 +382,32 @@ export class RecommendationsService {
       throw new RecommendationSessionNotFoundError({ sessionId: args.sessionId })
     }
 
+    throwIfAborted(args.signal)
+
+    const tokenUsageTracker = createTokenUsageAccumulator()
+
     try {
       return await this.redlockService.using(
         `recommendation-session:${args.sessionId}`,
-        () => this.refreshWithoutLock(args),
+        lockSignal => this.refreshWithoutLock(
+          {
+            ...args,
+            signal: combineAbortSignals(args.signal, lockSignal),
+          },
+          tokenUsageTracker,
+        ),
         {
           ttl: RECOMMENDATION_REFRESH_LOCK_TTL_MS,
-          retryAttempts: 0,
+          retryAttempts: RECOMMENDATION_REFRESH_LOCK_RETRY_ATTEMPTS,
+          retryDelay: RECOMMENDATION_REFRESH_LOCK_RETRY_DELAY_MS,
         },
       )
     }
     catch (error) {
+      if (args.signal?.aborted) {
+        throwIfAborted(args.signal)
+      }
+
       if (this.isLockAcquisitionError(error)) {
         throw new RecommendationSessionBusyError({
           sessionId: args.sessionId,
@@ -390,15 +417,30 @@ export class RecommendationsService {
 
       throw error
     }
+    finally {
+      await this.recordTokenUsage({
+        userId: args.userId,
+        sessionId: args.sessionId,
+        usages: tokenUsageTracker.getEntries(),
+      })
+    }
   }
 
-  private async refreshWithoutLock(args: RefreshRecommendationsArgsDto): Promise<RecommendationResponseType> {
+  private async refreshWithoutLock(
+    args: RefreshRecommendationsArgsDto,
+    tokenUsageTracker: ReturnType<typeof createTokenUsageAccumulator>,
+  ): Promise<RecommendationResponseType> {
+    throwIfAborted(args.signal)
+
     const scope = args.scope ?? "default"
 
-    const recommendations = await this.recommendationQuotaService.withQuota({ userId: args.userId, scope }, async () => {
-      const tokenUsageTracker = createTokenUsageAccumulator()
-
-      try {
+    const recommendations = await this.recommendationQuotaService.withQuota(
+      {
+        userId: args.userId,
+        scope,
+        shouldRefund: error => !isRequestAbortedError(error),
+      },
+      async () => {
         const previousRecommendations = await this.recommendationRepository.getRecommendationsBySessionId(args.sessionId)
         const excludedMediaKeys = this.buildExcludedMediaKeys([
           ...(args.excludeMediaItems ?? []),
@@ -410,9 +452,12 @@ export class RecommendationsService {
           count: args.count,
           previousRecommendations,
           cacheKey: args.sessionId,
-          acceptCandidates: this.createAcceptCandidatesHandler(excludedMediaKeys),
+          signal: args.signal,
+          acceptCandidates: this.createAcceptCandidatesHandler(excludedMediaKeys, args.signal),
           onUsage: usage => tokenUsageTracker.add(usage),
         })
+
+        throwIfAborted(args.signal)
 
         await this.recommendationRepository.addRecommendations({
           sessionId: args.sessionId,
@@ -420,15 +465,8 @@ export class RecommendationsService {
         })
 
         return generatedRecommendations
-      }
-      finally {
-        await this.recordTokenUsage({
-          userId: args.userId,
-          sessionId: args.sessionId,
-          usages: tokenUsageTracker.getEntries(),
-        })
-      }
-    })
+      },
+    )
 
     const recommendationsWithRatings = await this.attachMediaRatings({
       userId: args.userId,

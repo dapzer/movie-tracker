@@ -84,14 +84,19 @@ export class RecommendationQuotaService {
     }
   }
 
-  async withQuota<T>(args: RecommendationQuotaKeyArgs, fn: () => Promise<T>): Promise<T> {
+  async withQuota<T>(
+    args: RecommendationQuotaKeyArgs & { shouldRefund?: (error: unknown) => boolean },
+    fn: () => Promise<T>,
+  ): Promise<T> {
     await this.reserve(args)
 
     try {
       return await fn()
     }
     catch (error) {
-      await this.refund(args)
+      if (args.shouldRefund ? args.shouldRefund(error) : true) {
+        await this.refund(args)
+      }
       throw error
     }
   }

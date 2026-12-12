@@ -204,6 +204,7 @@ export class RecommendationGeneratorService {
     chunkIndex: number
     chunksCount: number
     cacheKey: string
+    signal?: AbortSignal
     onUsage?: (usage: AiUsageEventType) => void
   }): Promise<string> {
     let validationFeedback: string | undefined
@@ -229,6 +230,7 @@ export class RecommendationGeneratorService {
           maxTokens,
           disableReasoning: true,
           retryCount: 1,
+          signal: args.signal,
           onUsage: args.onUsage,
         })
 
@@ -257,6 +259,7 @@ export class RecommendationGeneratorService {
   private async buildTasteContext(
     items: RecommendationInputItemType[],
     cacheKey: string,
+    signal?: AbortSignal,
     onUsage?: (usage: AiUsageEventType) => void,
   ): Promise<RecommendationTasteContext> {
     const formattedLines = items.map(item => this.formatCompactInputItem(item))
@@ -273,11 +276,13 @@ export class RecommendationGeneratorService {
     const tasteSummaries = await mapTasksWithConcurrency({
       items: serializedChunks.map((chunk, chunkIndex) => ({ serializedItems: chunk, chunkIndex })),
       concurrency: TASTE_CHUNK_CONCURRENCY,
+      signal,
       fn: ({ serializedItems: chunkItems, chunkIndex }) => this.summarizeChunk({
         serializedItems: chunkItems,
         chunkIndex,
         chunksCount,
         cacheKey,
+        signal,
         onUsage,
       }),
     })
@@ -293,6 +298,7 @@ export class RecommendationGeneratorService {
     attempt: number
     tokenLimitRetry: boolean
     validationFeedback?: string
+    signal?: AbortSignal
     onUsage?: (usage: AiUsageEventType) => void
   }): Promise<
     | { candidates: RecommendationItemType[] }
@@ -319,6 +325,7 @@ export class RecommendationGeneratorService {
         maxTokens,
         disableReasoning: true,
         retryCount: 1,
+        signal: args.signal,
         onUsage: args.onUsage,
       })
 
@@ -358,7 +365,7 @@ export class RecommendationGeneratorService {
     const excludedByIdentity = new Map<string, RecommendationItemType>()
     this.addToExclusionMap(excludedByIdentity, args.previousRecommendations ?? [])
 
-    const tasteContext = await this.buildTasteContext(args.items, cacheKey, args.onUsage)
+    const tasteContext = await this.buildTasteContext(args.items, cacheKey, args.signal, args.onUsage)
     const acceptedResults: T[] = []
     let validationFeedback: string | undefined
     let tokenLimitRetry = false
@@ -379,6 +386,7 @@ export class RecommendationGeneratorService {
         attempt,
         tokenLimitRetry,
         validationFeedback,
+        signal: args.signal,
         onUsage: args.onUsage,
       })
 

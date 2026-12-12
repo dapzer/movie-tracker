@@ -149,7 +149,7 @@ async function generateRecommendations(options: { regenerate?: boolean } = {}) {
       sessionIdQuery.value = undefined
     }
 
-    if (!(error instanceof Error && error.name === "AbortError")) {
+    if (!controller.signal.aborted && !(error instanceof Error && error.name === "AbortError")) {
       toast.error(getGenerationErrorMessage(error))
     }
   }

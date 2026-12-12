@@ -134,11 +134,7 @@ export function useGenerateMediaListRecommendationsApi() {
         }),
       )
     },
-    onSettled: async (_data, error, variables) => {
-      if (error instanceof Error && error.name === "AbortError") {
-        return
-      }
-
+    onSettled: async (_data, _error, variables) => {
       await queryClient.refetchQueries({
         queryKey: [MediaListsQueryKeys.RECOMMENDATIONS_LIMIT, variables.mediaListId],
       })

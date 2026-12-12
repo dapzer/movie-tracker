@@ -49,4 +49,5 @@ export type GenerateRecommendationsArgsDto<T = GeneratedRecommendationItem>
   = z.infer<typeof generateRecommendationsArgsSchema> & {
     acceptCandidates?: AcceptRecommendationCandidatesFn<T>
     onUsage?: (usage: AiUsageEventType) => void
+    signal?: AbortSignal
   }

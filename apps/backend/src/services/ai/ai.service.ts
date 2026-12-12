@@ -45,6 +45,7 @@ export class AiService {
       maxTokens: args.maxTokens,
       disableReasoning: args.disableReasoning,
       retryCount: args.retryCount,
+      signal: args.signal,
       onUsage: args.onUsage,
     })
 

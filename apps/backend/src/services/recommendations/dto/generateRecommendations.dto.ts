@@ -25,4 +25,6 @@ export const refreshRecommendationsArgsSchema = z.object({
   excludeMediaItems: z.array(mediaIdentitySchema).optional(),
 })
 
-export type RefreshRecommendationsArgsDto = z.infer<typeof refreshRecommendationsArgsSchema>
+export type RefreshRecommendationsArgsDto = z.infer<typeof refreshRecommendationsArgsSchema> & {
+  signal?: AbortSignal
+}
