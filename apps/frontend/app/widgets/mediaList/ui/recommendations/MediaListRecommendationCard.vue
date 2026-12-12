@@ -170,10 +170,14 @@ const runtime = computed(() => {
           @click="openAddToListModal"
         >
           <UiIcon
+            :class="$style.addButtonIcon"
             name="icon:list"
             :size="16"
+            block
           />
-          {{ $t("mediaList.addToList") }}
+          <span :class="$style.addButtonText">
+            {{ $t("mediaList.addToList") }}
+          </span>
         </UiButton>
       </div>
     </div>
@@ -302,14 +306,25 @@ const runtime = computed(() => {
   flex-wrap: wrap;
   gap: 6px;
   width: 100%;
+  min-width: 0;
   margin-top: auto;
 }
 
 .addButton {
+  max-width: 100%;
+  min-width: 0;
   height: 32px;
   padding: 6px 14px;
   font-size: var(--fs-label-small);
-  white-space: nowrap;
+}
+
+.addButtonIcon {
+  flex-shrink: 0;
+}
+
+.addButtonText {
+  @include ellipsisText();
+  min-width: 0;
 }
 
 @include mobilePlusDevice {
