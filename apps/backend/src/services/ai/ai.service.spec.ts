@@ -1,7 +1,7 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { AiProviderEnum, OpenCodeGoModelEnum, OpenRouterModelEnum } from "@movie-tracker/types"
+import { AiProviderEnum, AiUsageEventType, OpenCodeGoModelEnum, OpenRouterModelEnum } from "@movie-tracker/types"
 import { z } from "zod"
 import { AiService } from "@/services/ai/ai.service"
 import {
@@ -103,5 +103,35 @@ describe("AiService", () => {
       }),
       AiProviderConfigurationError,
     )
+  })
+
+  it("forwards onUsage to provider and keeps reported usage even when Zod schema validation fails", async () => {
+    const usages: AiUsageEventType[] = []
+    const usageEvent: AiUsageEventType = {
+      provider: AiProviderEnum.OPENCODE_GO,
+      model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+      promptTokens: 300,
+      cachedTokens: 100,
+      completionTokens: 50,
+      totalTokens: 350,
+    }
+    const provider: AiProviderInterface = {
+      name: AiProviderEnum.OPENCODE_GO,
+      generateStructured: async (args) => {
+        args.onUsage?.(usageEvent)
+        return { wrongField: 123 }
+      },
+    }
+    const service = new AiService([provider])
+
+    await assert.rejects(
+      service.generateStructured({
+        ...generationArgs,
+        onUsage: usage => usages.push(usage),
+      }),
+      AiProviderInvalidResponseError,
+    )
+
+    assert.deepEqual(usages, [usageEvent])
   })
 })

@@ -1,3 +1,4 @@
+import type { AiTokenUsageType } from "../ai"
 import type { MediaDetailsType, MediaItemStatusNameEnum, MediaRatingType, MediaTypeEnum } from "../media"
 
 export interface RecommendationInputItemType {
@@ -47,7 +48,7 @@ export interface MediaListRecommendationsSourceFiltersType {
 
 export interface GenerateMediaListRecommendationsBodyType extends MediaListRecommendationsSourceFiltersType {
   count?: number
-  sessionId?: string
+  sessionId: string
 }
 
 export interface RecommendationLimitType {
@@ -65,4 +66,13 @@ export interface CreateRecommendationSessionResponseType {
 export interface RecommendationResponseType {
   sessionId: string
   recommendations: RecommendationItemType[]
+}
+
+export interface RecommendationTokenUsageType extends AiTokenUsageType {
+  id: string
+  userId: string
+  sessionId: string
+  provider: string
+  model: string
+  createdAt: Date
 }

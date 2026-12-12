@@ -44,7 +44,8 @@ const mediaIdentitySchema = z.object({
   mediaType: z.enum(MediaTypeEnum),
 })
 
-export const createRecommendationsArgsSchema = z.object({
+export const refreshRecommendationsArgsSchema = z.object({
+  sessionId: z.string().min(1),
   userId: z.string().min(1),
   items: z.array(recommendationGeneratorInputItemSchema).min(1),
   count: z.number().int().min(1),
@@ -52,12 +53,6 @@ export const createRecommendationsArgsSchema = z.object({
   excludeMediaItems: z.array(mediaIdentitySchema).optional(),
 })
 
-export const refreshRecommendationsArgsSchema = createRecommendationsArgsSchema.extend({
-  sessionId: z.string().min(1),
-})
-
 export class GenerateRecommendationsDto extends createZodDto(generateRecommendationsSchema) {}
-
-export type CreateRecommendationsArgsDto = z.infer<typeof createRecommendationsArgsSchema>
 
 export type RefreshRecommendationsArgsDto = z.infer<typeof refreshRecommendationsArgsSchema>

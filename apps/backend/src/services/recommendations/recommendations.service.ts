@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto"
 import {
+  AiUsageEventType,
   CreateRecommendationSessionResponseType,
   MediaDetailsType,
   MediaTypeEnum,
@@ -18,16 +18,16 @@ import {
   RecommendationRepositoryInterface,
   RecommendationRepositorySymbol,
 } from "@/repositories/recommendation/RecommendationRepositoryInterface"
-import { DrizzleService } from "@/services/drizzle/drizzle.service"
+import {
+  RecommendationTokenUsageRepositoryInterface,
+  RecommendationTokenUsageRepositorySymbol,
+} from "@/repositories/recommendationTokenUsage/RecommendationTokenUsageRepositoryInterface"
 import { MediaDetailsService } from "@/services/mediaDetails/mediaDetails.service"
 import { AcceptRecommendationCandidatesFn } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
 import { RecommendationGeneratorService } from "@/services/recommendationGenerator/recommendationGenerator.service"
 import { RecommendationQuotaScope } from "@/services/recommendationQuota/recommendationQuota.constants"
 import { RecommendationQuotaService } from "@/services/recommendationQuota/recommendationQuota.service"
-import {
-  CreateRecommendationsArgsDto,
-  RefreshRecommendationsArgsDto,
-} from "@/services/recommendations/dto/generateRecommendations.dto"
+import { RefreshRecommendationsArgsDto } from "@/services/recommendations/dto/generateRecommendations.dto"
 import { RedlockService } from "@/services/redlock/redlock.service"
 import { TmdbResolverService } from "@/services/tmdbResolver/tmdbResolver.service"
 import { RecommendationSessionBusyError, RecommendationSessionNotFoundError } from "@/shared/errors/recommendation"
@@ -41,6 +41,38 @@ const RECOMMENDATION_REFRESH_LOCK_TTL_MS = getMillisecondsFromMins(10)
 
 type EnrichedRecommendation = RecommendationItemType & { mediaDetails: MediaDetailsType }
 
+function createTokenUsageAccumulator() {
+  const byProviderAndModel = new Map<string, AiUsageEventType>()
+
+  return {
+    add(usage: AiUsageEventType) {
+      if (
+        usage.promptTokens === 0
+        && usage.cachedTokens === 0
+        && usage.completionTokens === 0
+        && usage.totalTokens === 0
+      ) {
+        return
+      }
+
+      const key = `${usage.provider}:${usage.model}`
+      const existing = byProviderAndModel.get(key)
+      if (!existing) {
+        byProviderAndModel.set(key, { ...usage })
+        return
+      }
+
+      existing.promptTokens += usage.promptTokens
+      existing.cachedTokens += usage.cachedTokens
+      existing.completionTokens += usage.completionTokens
+      existing.totalTokens += usage.totalTokens
+    },
+    getEntries(): AiUsageEventType[] {
+      return Array.from(byProviderAndModel.values())
+    },
+  }
+}
+
 @Injectable()
 export class RecommendationsService {
   private readonly logger = new Logger(RecommendationsService.name)
@@ -48,13 +80,14 @@ export class RecommendationsService {
   constructor(
     @Inject(RecommendationRepositorySymbol)
     private readonly recommendationRepository: RecommendationRepositoryInterface,
+    @Inject(RecommendationTokenUsageRepositorySymbol)
+    private readonly recommendationTokenUsageRepository: RecommendationTokenUsageRepositoryInterface,
     @Inject(MediaRatingRepositorySymbol)
     private readonly mediaRatingRepository: MediaRatingRepositoryInterface,
     private readonly recommendationGeneratorService: RecommendationGeneratorService,
     private readonly recommendationQuotaService: RecommendationQuotaService,
     private readonly tmdbResolverService: TmdbResolverService,
     private readonly mediaDetailsService: MediaDetailsService,
-    private readonly drizzleService: DrizzleService,
     private readonly redlockService: RedlockService,
   ) {}
 
@@ -326,41 +359,35 @@ export class RecommendationsService {
     }
   }
 
-  async create(args: CreateRecommendationsArgsDto): Promise<RecommendationResponseType> {
-    const scope = args.scope ?? "default"
+  private async recordTokenUsage(args: {
+    userId: string
+    sessionId: string
+    usages: AiUsageEventType[]
+  }): Promise<void> {
+    if (!args.usages.length) {
+      return
+    }
 
-    return this.recommendationQuotaService.withQuota({ userId: args.userId, scope }, async () => {
-      const sessionId = randomUUID()
-      const excludedMediaKeys = this.buildExcludedMediaKeys(args.excludeMediaItems ?? [])
-      const recommendations = await this.recommendationGeneratorService.generate({
-        items: args.items,
-        count: args.count,
-        cacheKey: sessionId,
-        acceptCandidates: this.createAcceptCandidatesHandler(excludedMediaKeys),
-      })
-
-      const session = await this.drizzleService.runInTransaction(async () => {
-        const createdSession = await this.recommendationRepository.createSession({
-          id: sessionId,
-          userId: args.userId,
-        })
-        await this.recommendationRepository.addRecommendations({
-          sessionId: createdSession.id,
-          recommendations,
-        })
-        return createdSession
-      })
-
-      const recommendationsWithRatings = await this.attachMediaRatings({
+    try {
+      await this.recommendationTokenUsageRepository.createMany(args.usages.map(usage => ({
         userId: args.userId,
-        recommendations,
-      })
-
-      return {
-        sessionId: session.id,
-        recommendations: recommendationsWithRatings,
-      }
-    })
+        sessionId: args.sessionId,
+        provider: usage.provider,
+        model: usage.model,
+        promptTokens: usage.promptTokens,
+        cachedTokens: usage.cachedTokens,
+        completionTokens: usage.completionTokens,
+        totalTokens: usage.totalTokens,
+      })))
+    }
+    catch (error) {
+      this.logger.error({
+        err: error,
+        userId: args.userId,
+        sessionId: args.sessionId,
+        usages: args.usages,
+      }, "Failed to save recommendation token usage")
+    }
   }
 
   async refresh(args: RefreshRecommendationsArgsDto): Promise<RecommendationResponseType> {
@@ -398,36 +425,46 @@ export class RecommendationsService {
     const scope = args.scope ?? "default"
 
     return this.recommendationQuotaService.withQuota({ userId: args.userId, scope }, async () => {
-      const previousRecommendations = await this.recommendationRepository.getRecommendationsBySessionId(args.sessionId)
-      const excludedMediaKeys = this.buildExcludedMediaKeys([
-        ...(args.excludeMediaItems ?? []),
-        ...previousRecommendations,
-      ])
+      const tokenUsageTracker = createTokenUsageAccumulator()
 
-      const recommendations = await this.recommendationGeneratorService.generate({
-        items: args.items,
-        count: args.count,
-        previousRecommendations,
-        cacheKey: args.sessionId,
-        acceptCandidates: this.createAcceptCandidatesHandler(excludedMediaKeys),
-      })
+      try {
+        const previousRecommendations = await this.recommendationRepository.getRecommendationsBySessionId(args.sessionId)
+        const excludedMediaKeys = this.buildExcludedMediaKeys([
+          ...(args.excludeMediaItems ?? []),
+          ...previousRecommendations,
+        ])
 
-      await this.recommendationRepository.addRecommendations({
-        sessionId: args.sessionId,
-        recommendations,
-      })
+        const recommendations = await this.recommendationGeneratorService.generate({
+          items: args.items,
+          count: args.count,
+          previousRecommendations,
+          cacheKey: args.sessionId,
+          acceptCandidates: this.createAcceptCandidatesHandler(excludedMediaKeys),
+          onUsage: usage => tokenUsageTracker.add(usage),
+        })
 
-      const recommendationsWithRatings = await this.attachMediaRatings({
-        userId: args.userId,
-        recommendations,
-      })
+        await this.recommendationRepository.addRecommendations({
+          sessionId: args.sessionId,
+          recommendations,
+        })
 
-      return {
-        sessionId: args.sessionId,
-        recommendations: recommendationsWithRatings,
+        const recommendationsWithRatings = await this.attachMediaRatings({
+          userId: args.userId,
+          recommendations,
+        })
+
+        return {
+          sessionId: args.sessionId,
+          recommendations: recommendationsWithRatings,
+        }
+      }
+      finally {
+        await this.recordTokenUsage({
+          userId: args.userId,
+          sessionId: args.sessionId,
+          usages: tokenUsageTracker.getEntries(),
+        })
       }
     })
   }
-
-  н
 }

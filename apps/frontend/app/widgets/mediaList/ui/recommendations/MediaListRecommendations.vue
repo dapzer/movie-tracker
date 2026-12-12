@@ -120,14 +120,13 @@ async function generateRecommendations(options: { regenerate?: boolean } = {}) {
     return
   }
 
-  const shouldCreateSession = options.regenerate || !sessionIdQuery.value
   const controller = new AbortController()
   generationController = controller
 
   try {
-    let targetSessionId = sessionIdQuery.value
+    let targetSessionId = options.regenerate ? undefined : sessionIdQuery.value
 
-    if (shouldCreateSession) {
+    if (!targetSessionId) {
       const { sessionId } = await createSessionApi.mutateAsync({
         signal: controller.signal,
       })

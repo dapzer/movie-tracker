@@ -46,6 +46,7 @@ export class AiService {
       maxTokens: args.maxTokens,
       disableReasoning: args.disableReasoning,
       retryCount: args.retryCount,
+      onUsage: args.onUsage,
     })
 
     const parsed = args.schema.safeParse(rawResponse)

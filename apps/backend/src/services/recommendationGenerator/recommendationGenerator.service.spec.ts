@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import {
   AiProviderEnum,
+  AiUsageEventType,
   MediaTypeEnum,
   OpenCodeGoModelEnum,
   RecommendationInputItemType,
@@ -348,5 +349,48 @@ describe("RecommendationGeneratorService", () => {
       service.generate({ items: sourceItems, count: 1, previousRecommendations: [recommendation()] }),
       RecommendationGenerationError,
     )
+  })
+
+  it("forwards onUsage across chunk summaries, retries, and candidate batches", async () => {
+    const calls: AiStructuredGenerationArgs[] = []
+    const usages: AiUsageEventType[] = []
+    let callCounter = 0
+
+    const aiService = {
+      generateStructured: async <TSchema extends z.ZodType>(args: AiStructuredGenerationArgs<TSchema>) => {
+        calls.push(args as AiStructuredGenerationArgs)
+        callCounter++
+        args.onUsage?.({
+          provider: args.provider,
+          model: args.model,
+          promptTokens: 100 * callCounter,
+          cachedTokens: 20 * callCounter,
+          completionTokens: 50 * callCounter,
+          totalTokens: 150 * callCounter,
+        })
+
+        if (args.schemaName === "media_taste_summary") {
+          return { summary: "Taste summary" } as z.infer<TSchema>
+        }
+
+        if (calls.filter(c => c.schemaName === "media_recommendations").length === 1) {
+          throw new AiProviderTokenLimitError()
+        }
+
+        return { recommendations: [recommendation()] } as z.infer<TSchema>
+      },
+    } as unknown as AiService
+
+    const service = new RecommendationGeneratorService(aiService)
+    const result = await service.generate({
+      items: createOversizedItems(12),
+      count: 1,
+      onUsage: usage => usages.push(usage),
+    })
+
+    assert.equal(result.length, 1)
+    assert.equal(usages.length, calls.length)
+    assert.ok(calls.some(call => call.schemaName === "media_taste_summary"))
+    assert.equal(calls.filter(call => call.schemaName === "media_recommendations").length, 2)
   })
 })

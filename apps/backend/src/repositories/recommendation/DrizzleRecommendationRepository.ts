@@ -91,7 +91,6 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     const [session] = await this.drizzle.client
       .insert(recommendationSessions)
       .values({
-        ...(args.id ? { id: args.id } : {}),
         userId: args.userId,
       })
       .returning()

@@ -1,4 +1,4 @@
-import type { AiModelType, AiProviderEnum, AiProviderModelConfig } from "@movie-tracker/types"
+import type { AiModelType, AiProviderEnum, AiProviderModelConfig, AiUsageEventType } from "@movie-tracker/types"
 import type { z } from "zod"
 
 export const AiProvidersSymbol = Symbol("AiProviders")
@@ -14,6 +14,7 @@ export interface AiProviderGenerationArgs {
   maxTokens?: number
   disableReasoning?: boolean
   retryCount?: number
+  onUsage?: (usage: AiUsageEventType) => void
 }
 
 export type AiStructuredGenerationArgs<TSchema extends z.ZodType = z.ZodType>

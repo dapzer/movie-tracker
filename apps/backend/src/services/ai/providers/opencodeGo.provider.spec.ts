@@ -1,7 +1,7 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "node:test"
-import { AiProviderEnum, OpenCodeGoModelEnum } from "@movie-tracker/types"
+import { AiProviderEnum, AiUsageEventType, OpenCodeGoModelEnum } from "@movie-tracker/types"
 import { ConfigService } from "@nestjs/config"
 import { AiProviderGenerationArgs } from "@/services/ai/aiProvider.interface"
 import { OpenCodeGoProvider } from "@/services/ai/providers/opencodeGo.provider"
@@ -230,5 +230,107 @@ describe("OpenCodeGoProvider", () => {
         return true
       },
     )
+  })
+
+  it("reports normalized token usage including prompt_cache_hit_tokens and totalTokens fallback", async () => {
+    const usages: AiUsageEventType[] = []
+    globalThis.fetch = async () => jsonResponse({
+      choices: [{ message: { content: JSON.stringify({ value: "ok" }) } }],
+      usage: {
+        prompt_tokens: 1200,
+        prompt_cache_hit_tokens: 800,
+        completion_tokens: 350,
+      },
+    })
+    const provider = new OpenCodeGoProvider(createConfig())
+
+    const result = await provider.generateStructured({
+      ...generationArgs,
+      onUsage: usage => usages.push(usage),
+    })
+
+    assert.deepEqual(result, { value: "ok" })
+    assert.deepEqual(usages, [{
+      provider: AiProviderEnum.OPENCODE_GO,
+      model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+      promptTokens: 1200,
+      cachedTokens: 800,
+      completionTokens: 350,
+      totalTokens: 1550,
+    }])
+  })
+
+  it("still reports token usage when content extraction fails due to token limit or invalid JSON", async () => {
+    const usages: AiUsageEventType[] = []
+    globalThis.fetch = async () => jsonResponse({
+      choices: [{ finish_reason: "length", message: { content: "{\"partial\":" } }],
+      usage: {
+        prompt_tokens: 500,
+        completion_tokens: 1000,
+        total_tokens: 1500,
+      },
+    })
+    const provider = new OpenCodeGoProvider(createConfig())
+
+    await assert.rejects(
+      provider.generateStructured({
+        ...generationArgs,
+        onUsage: usage => usages.push(usage),
+      }),
+      AiProviderTokenLimitError,
+    )
+
+    assert.deepEqual(usages, [{
+      provider: AiProviderEnum.OPENCODE_GO,
+      model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+      promptTokens: 500,
+      cachedTokens: 0,
+      completionTokens: 1000,
+      totalTokens: 1500,
+    }] as AiUsageEventType[])
+
+    globalThis.fetch = async () => jsonResponse({
+      choices: [{ message: { content: "not-json" } }],
+      usage: {
+        prompt_tokens: 200,
+        completion_tokens: 40,
+        total_tokens: 240,
+      },
+    })
+
+    await assert.rejects(
+      provider.generateStructured({
+        ...generationArgs,
+        onUsage: usage => usages.push(usage),
+      }),
+      AiProviderInvalidResponseError,
+    )
+
+    assert.equal(usages.length, 2)
+    assert.equal(usages[1]?.totalTokens, 240)
+  })
+
+  it("does not invoke onUsage when response has no usage or fails at HTTP level", async () => {
+    const usages: AiUsageEventType[] = []
+    globalThis.fetch = async () => jsonResponse({
+      choices: [{ message: { content: JSON.stringify({ value: "ok" }) } }],
+    })
+    const provider = new OpenCodeGoProvider(createConfig())
+
+    await provider.generateStructured({
+      ...generationArgs,
+      onUsage: usage => usages.push(usage),
+    })
+
+    globalThis.fetch = async () => jsonResponse({ error: { message: "Server error" } }, 500)
+    await assert.rejects(
+      provider.generateStructured({
+        ...generationArgs,
+        onUsage: usage => usages.push(usage),
+      }),
+      AiProviderRequestError,
+    )
+
+    assert.deepEqual(usages, [])
   })
 })

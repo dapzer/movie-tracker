@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import {
   AiProviderEnum,
+  AiUsageEventType,
   MediaTypeEnum,
   OpenCodeGoModelEnum,
   RecommendationInputItemType,
@@ -205,6 +206,7 @@ export class RecommendationGeneratorService {
     chunkIndex: number
     chunksCount: number
     cacheKey: string
+    onUsage?: (usage: AiUsageEventType) => void
   }): Promise<string> {
     let validationFeedback: string | undefined
 
@@ -229,6 +231,7 @@ export class RecommendationGeneratorService {
           maxTokens,
           disableReasoning: true,
           retryCount: 1,
+          onUsage: args.onUsage,
         })
 
         return response.summary
@@ -262,6 +265,7 @@ export class RecommendationGeneratorService {
   private async buildTasteContext(
     items: RecommendationInputItemType[],
     cacheKey: string,
+    onUsage?: (usage: AiUsageEventType) => void,
   ): Promise<RecommendationTasteContext> {
     const formattedLines = items.map(item => this.formatCompactInputItem(item))
     const serializedItems = [COMPACT_ITEMS_HEADER, ...formattedLines].join("\n")
@@ -288,6 +292,7 @@ export class RecommendationGeneratorService {
         chunkIndex,
         chunksCount,
         cacheKey,
+        onUsage,
       }),
     })
 
@@ -302,6 +307,7 @@ export class RecommendationGeneratorService {
     attempt: number
     tokenLimitRetry: boolean
     validationFeedback?: string
+    onUsage?: (usage: AiUsageEventType) => void
   }): Promise<
     | { candidates: RecommendationItemType[] }
     | { tokenLimitRetry: boolean, validationFeedback: string }
@@ -327,6 +333,7 @@ export class RecommendationGeneratorService {
         maxTokens,
         disableReasoning: true,
         retryCount: 1,
+        onUsage: args.onUsage,
       })
 
       return { candidates: batch.recommendations }
@@ -371,7 +378,7 @@ export class RecommendationGeneratorService {
     const excludedByIdentity = new Map<string, RecommendationItemType>()
     this.addToExclusionMap(excludedByIdentity, args.previousRecommendations ?? [])
 
-    const tasteContext = await this.buildTasteContext(args.items, cacheKey)
+    const tasteContext = await this.buildTasteContext(args.items, cacheKey, args.onUsage)
     const acceptedResults: T[] = []
     let validationFeedback: string | undefined
     let tokenLimitRetry = false
@@ -392,6 +399,7 @@ export class RecommendationGeneratorService {
         attempt,
         tokenLimitRetry,
         validationFeedback,
+        onUsage: args.onUsage,
       })
 
       if (!("candidates" in batchResult)) {

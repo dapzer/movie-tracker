@@ -1,10 +1,22 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { MediaDetailsType, MediaRatingType, MediaTypeEnum, RecommendationItemType } from "@movie-tracker/types"
+import {
+  AiProviderEnum,
+  AiUsageEventType,
+  MediaDetailsType,
+  MediaRatingType,
+  MediaTypeEnum,
+  OpenCodeGoModelEnum,
+  RecommendationItemType,
+} from "@movie-tracker/types"
 import { LockAcquisitionError } from "redlock-universal"
 import { MediaRatingRepositoryInterface } from "@/repositories/mediaRating/MediaRatingRepositoryInterface"
 import { RecommendationRepositoryInterface } from "@/repositories/recommendation/RecommendationRepositoryInterface"
+import {
+  CreateRecommendationTokenUsageArgs,
+  RecommendationTokenUsageRepositoryInterface,
+} from "@/repositories/recommendationTokenUsage/RecommendationTokenUsageRepositoryInterface"
 import { GenerateRecommendationsArgsDto } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
 import { RecommendationGeneratorService } from "@/services/recommendationGenerator/recommendationGenerator.service"
 import { RecommendationQuotaScope } from "@/services/recommendationQuota/recommendationQuota.constants"
@@ -44,8 +56,10 @@ function makeMediaDetails(args: { id?: string, mediaId: number, mediaType: Media
 
 function createHarness(options: {
   repositoryOverrides?: Partial<RecommendationRepositoryInterface>
+  tokenUsageRepositoryOverrides?: Partial<RecommendationTokenUsageRepositoryInterface>
   mediaRatings?: MediaRatingType[]
   candidates?: RecommendationItemType[]
+  usageEvents?: AiUsageEventType[]
   resolveFn?: (args: { title: string, year?: number, type: "movie" | "tv" }) => Promise<{ id: number, type: "movie" | "tv", releaseDate?: string }>
   detailsFn?: (args: { mediaId: number, mediaType: MediaTypeEnum }) => Promise<MediaDetailsType | null>
   redlockFn?: (key: string, fn: () => Promise<unknown>, opts?: unknown) => Promise<unknown>
@@ -58,7 +72,7 @@ function createHarness(options: {
   const repository: RecommendationRepositoryInterface = {
     createSession: async (args) => {
       repositoryCalls.createSession++
-      return { id: args.id ?? sessionId, userId: args.userId, createdAt: new Date(), updatedAt: new Date() }
+      return { id: sessionId, userId: args.userId, createdAt: new Date(), updatedAt: new Date() }
     },
     getSessionByIdAndUserId: async () => ({ id: sessionId, userId, createdAt: new Date(), updatedAt: new Date() }),
     getRecommendationsBySessionId: async () => [],
@@ -68,11 +82,22 @@ function createHarness(options: {
     ...options.repositoryOverrides,
   }
 
+  const savedTokenUsages: CreateRecommendationTokenUsageArgs[][] = []
+  const tokenUsageRepository: RecommendationTokenUsageRepositoryInterface = {
+    createMany: async (records) => {
+      savedTokenUsages.push(records)
+    },
+    ...options.tokenUsageRepositoryOverrides,
+  }
+
   const defaultCandidates = options.candidates ?? [makeRecommendation()]
   let lastGeneratorArgs: GenerateRecommendationsArgsDto<unknown> | undefined
   const generator = {
     generate: async <T>(args: GenerateRecommendationsArgsDto<T>) => {
       lastGeneratorArgs = args as GenerateRecommendationsArgsDto<unknown>
+      for (const usage of options.usageEvents ?? []) {
+        args.onUsage?.(usage)
+      }
       if (args.acceptCandidates) {
         const result = await args.acceptCandidates({
           candidates: defaultCandidates,
@@ -134,25 +159,25 @@ function createHarness(options: {
     getByUserIdAndMediaIds: async () => options.mediaRatings ?? [],
   } as unknown as MediaRatingRepositoryInterface
 
-  const drizzle = { runInTransaction: async (fn: () => Promise<unknown>) => fn() }
   const redlock = {
     using: options.redlockFn ?? (async (_key: string, fn: () => Promise<unknown>) => fn()),
   }
 
   const service = new RecommendationsService(
     repository,
+    tokenUsageRepository,
     mediaRatingRepository,
     generator as unknown as RecommendationGeneratorService,
     quotaService as unknown as RecommendationQuotaService,
     tmdbResolver as never,
     mediaDetailsService as never,
-    drizzle as never,
     redlock as never,
   )
 
   return {
     service,
     repositoryCalls,
+    savedTokenUsages,
     generator,
     defaultDetails,
     resolutionCalls,
@@ -164,13 +189,13 @@ function createHarness(options: {
 }
 
 describe("RecommendationsService", () => {
-  it("creates a session, reuses sessionId as cacheKey, enriches recommendations, wraps in quota, and saves the first batch", async () => {
+  it("reuses sessionId as cacheKey, enriches recommendations, wraps in quota, and saves the batch", async () => {
     const { service, repositoryCalls, defaultDetails, resolutionCalls, detailsCalls, quotaCalls, getLastGeneratorArgs } = createHarness()
 
-    const result = await service.create({ userId, items: baseItems, count: 1, scope: "media-list" })
+    const result = await service.refresh({ sessionId, userId, items: baseItems, count: 1, scope: "media-list" })
 
-    assert.ok(result.sessionId)
-    assert.equal(getLastGeneratorArgs()?.cacheKey, result.sessionId)
+    assert.equal(result.sessionId, sessionId)
+    assert.equal(getLastGeneratorArgs()?.cacheKey, sessionId)
     assert.deepEqual(result.recommendations, [{ ...makeRecommendation(), mediaDetails: defaultDetails }])
     assert.deepEqual(quotaCalls, [{ userId, scope: "media-list" }])
     assert.deepEqual(resolutionCalls, [{ title: "Dark", year: 2017, type: MediaTypeEnum.TV }])
@@ -180,7 +205,7 @@ describe("RecommendationsService", () => {
       currentDetails: null,
       skipError: true,
     }])
-    assert.equal(repositoryCalls.createSession, 1)
+    assert.equal(repositoryCalls.createSession, 0)
     assert.equal(repositoryCalls.addRecommendations, 1)
   })
 
@@ -204,7 +229,7 @@ describe("RecommendationsService", () => {
       },
     })
 
-    const result = await service.create({ userId, items: baseItems, count: 1 })
+    const result = await service.refresh({ sessionId, userId, items: baseItems, count: 1 })
 
     assert.equal(result.recommendations[0]?.mediaDetails, defaultDetails)
     assert.deepEqual(resolutionCalls, [
@@ -237,7 +262,7 @@ describe("RecommendationsService", () => {
       detailsFn: async () => backupDetails,
     })
 
-    const result = await service.create({ userId, items: baseItems, count: 1 })
+    const result = await service.refresh({ sessionId, userId, items: baseItems, count: 1 })
 
     assert.equal(result.recommendations.length, 1)
     assert.equal(result.recommendations[0]?.title, "Parasite")
@@ -265,7 +290,7 @@ describe("RecommendationsService", () => {
       detailsFn: async () => backupDetails,
     })
 
-    const result = await service.create({ userId, items: baseItems, count: 1 })
+    const result = await service.refresh({ sessionId, userId, items: baseItems, count: 1 })
 
     assert.equal(result.recommendations.length, 1)
     assert.equal(result.recommendations[0]?.title, "Arrival")
@@ -295,7 +320,8 @@ describe("RecommendationsService", () => {
       detailsFn: async args => detailsById.get(args.mediaId) ?? null,
     })
 
-    const result = await service.create({
+    const result = await service.refresh({
+      sessionId,
       userId,
       items: baseItems,
       count: 2,
@@ -398,21 +424,39 @@ describe("RecommendationsService", () => {
     }
 
     await assert.rejects(
-      service.create({ userId, items: baseItems, count: 1, scope: "media-list" }),
+      service.refresh({ sessionId, userId, items: baseItems, count: 1, scope: "media-list" }),
       RecommendationRateLimitExceededError,
     )
     assert.equal(generated, false)
   })
 
-  it("does not create a session when generation fails", async () => {
-    const { service, repositoryCalls, generator } = createHarness()
-    generator.generate = async () => {
+  it("does not save recommendations on failure and still records spent tokens", async () => {
+    const { service, repositoryCalls, savedTokenUsages, generator } = createHarness()
+    generator.generate = async (args) => {
+      args.onUsage?.({
+        provider: AiProviderEnum.OPENCODE_GO,
+        model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+        promptTokens: 400,
+        cachedTokens: 100,
+        completionTokens: 250,
+        totalTokens: 650,
+      })
       throw new Error("Provider failed")
     }
 
-    await assert.rejects(service.create({ userId, items: baseItems, count: 1 }), /Provider failed/)
+    await assert.rejects(service.refresh({ sessionId, userId, items: baseItems, count: 1 }), /Provider failed/)
     assert.equal(repositoryCalls.createSession, 0)
     assert.equal(repositoryCalls.addRecommendations, 0)
+    assert.deepEqual(savedTokenUsages, [[{
+      userId,
+      sessionId,
+      provider: AiProviderEnum.OPENCODE_GO,
+      model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+      promptTokens: 400,
+      cachedTokens: 100,
+      completionTokens: 250,
+      totalTokens: 650,
+    }]])
   })
 
   it("creates an empty recommendation session without consuming quota", async () => {
@@ -555,5 +599,133 @@ describe("RecommendationsService", () => {
     assert.equal(getLastGeneratorArgs()?.cacheKey, sessionId)
     assert.equal(repositoryCalls.addRecommendations, 1)
     assert.deepEqual(quotaCalls, [{ userId, scope: "media-list" }])
+  })
+
+  it("does not persist a token usage row when zero tokens were reported", async () => {
+    const { service, savedTokenUsages } = createHarness({
+      usageEvents: [{
+        provider: AiProviderEnum.OPENCODE_GO,
+        model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+        promptTokens: 0,
+        cachedTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+      }],
+    })
+
+    await service.refresh({ sessionId, userId, items: baseItems, count: 1 })
+
+    assert.deepEqual(savedTokenUsages, [])
+  })
+
+  it("records aggregated token usage on refresh for both successful and failed generations", async () => {
+    const { service, savedTokenUsages } = createHarness({
+      usageEvents: [
+        {
+          provider: AiProviderEnum.OPENCODE_GO,
+          model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+          promptTokens: 500,
+          cachedTokens: 200,
+          completionTokens: 150,
+          totalTokens: 650,
+        },
+        {
+          provider: AiProviderEnum.OPENCODE_GO,
+          model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+          promptTokens: 300,
+          cachedTokens: 150,
+          completionTokens: 100,
+          totalTokens: 400,
+        },
+      ],
+    })
+
+    await service.refresh({ sessionId, userId, items: baseItems, count: 1 })
+
+    assert.deepEqual(savedTokenUsages, [[{
+      userId,
+      sessionId,
+      provider: AiProviderEnum.OPENCODE_GO,
+      model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+      promptTokens: 800,
+      cachedTokens: 350,
+      completionTokens: 250,
+      totalTokens: 1050,
+    }]])
+
+    const failingHarness = createHarness()
+    failingHarness.generator.generate = async (args) => {
+      args.onUsage?.({
+        provider: AiProviderEnum.OPENCODE_GO,
+        model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+        promptTokens: 250,
+        cachedTokens: 50,
+        completionTokens: 90,
+        totalTokens: 340,
+      })
+      throw new Error("Refresh generation failed")
+    }
+
+    await assert.rejects(
+      failingHarness.service.refresh({ sessionId, userId, items: baseItems, count: 1 }),
+      /Refresh generation failed/,
+    )
+
+    assert.deepEqual(failingHarness.savedTokenUsages, [[{
+      userId,
+      sessionId,
+      provider: AiProviderEnum.OPENCODE_GO,
+      model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+      promptTokens: 250,
+      cachedTokens: 50,
+      completionTokens: 90,
+      totalTokens: 340,
+    }]])
+  })
+
+  it("does not fail recommendations or mask generation errors when saving token usage throws", async () => {
+    const successHarness = createHarness({
+      usageEvents: [{
+        provider: AiProviderEnum.OPENCODE_GO,
+        model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+        promptTokens: 100,
+        cachedTokens: 0,
+        completionTokens: 50,
+        totalTokens: 150,
+      }],
+      tokenUsageRepositoryOverrides: {
+        createMany: async () => {
+          throw new Error("Token usage DB error")
+        },
+      },
+    })
+
+    const result = await successHarness.service.refresh({ sessionId, userId, items: baseItems, count: 1 })
+    assert.equal(result.sessionId, sessionId)
+    assert.equal(result.recommendations.length, 1)
+
+    const failureHarness = createHarness({
+      tokenUsageRepositoryOverrides: {
+        createMany: async () => {
+          throw new Error("Token usage DB error")
+        },
+      },
+    })
+    failureHarness.generator.generate = async (args) => {
+      args.onUsage?.({
+        provider: AiProviderEnum.OPENCODE_GO,
+        model: OpenCodeGoModelEnum.DEEPSEEK_V4_1_FLASH,
+        promptTokens: 100,
+        cachedTokens: 0,
+        completionTokens: 50,
+        totalTokens: 150,
+      })
+      throw new Error("Original generation error")
+    }
+
+    await assert.rejects(
+      failureHarness.service.refresh({ sessionId, userId, items: baseItems, count: 1 }),
+      /Original generation error/,
+    )
   })
 })

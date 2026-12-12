@@ -1,7 +1,7 @@
 /* eslint-disable test/no-import-node-test -- Uses the existing Node/ts-node tooling without adding a test framework. */
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "node:test"
-import { OpenRouterModelEnum } from "@movie-tracker/types"
+import { AiProviderEnum, AiUsageEventType, OpenRouterModelEnum } from "@movie-tracker/types"
 import { ConfigService } from "@nestjs/config"
 import { AiProviderGenerationArgs } from "@/services/ai/aiProvider.interface"
 import { OpenRouterProvider } from "@/services/ai/providers/openRouter.provider"
@@ -172,5 +172,35 @@ describe("OpenRouterProvider", () => {
         return true
       },
     )
+  })
+
+  it("reports OpenRouter token usage with prompt_tokens_details.cached_tokens", async () => {
+    const usages: AiUsageEventType[] = []
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ value: "ok" }) } }],
+      usage: {
+        prompt_tokens: 900,
+        completion_tokens: 150,
+        total_tokens: 1050,
+        prompt_tokens_details: {
+          cached_tokens: 600,
+        },
+      },
+    }), { status: 200, headers: { "Content-Type": "application/json" } })
+    const provider = new OpenRouterProvider(createConfig())
+
+    await provider.generateStructured({
+      ...generationArgs,
+      onUsage: usage => usages.push(usage),
+    })
+
+    assert.deepEqual(usages, [{
+      provider: AiProviderEnum.OPENROUTER,
+      model: OpenRouterModelEnum.GPT_4O_MINI,
+      promptTokens: 900,
+      cachedTokens: 600,
+      completionTokens: 150,
+      totalTokens: 1050,
+    }])
   })
 })

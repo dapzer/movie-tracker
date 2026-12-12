@@ -1,4 +1,5 @@
 import {
+  AiUsageEventType,
   MEDIA_ITEM_TRACKING_NOTE_MAX_LENGTH,
   MEDIA_REVIEW_CONTENT_MAX_LENGTH,
   MediaTypeEnum,
@@ -47,4 +48,5 @@ export type AcceptRecommendationCandidatesFn<T = GeneratedRecommendationItem> = 
 export type GenerateRecommendationsArgsDto<T = GeneratedRecommendationItem>
   = z.infer<typeof generateRecommendationsArgsSchema> & {
     acceptCandidates?: AcceptRecommendationCandidatesFn<T>
+    onUsage?: (usage: AiUsageEventType) => void
   }

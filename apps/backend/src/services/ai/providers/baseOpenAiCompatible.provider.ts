@@ -1,4 +1,4 @@
-import { AiProviderEnum } from "@movie-tracker/types"
+import { AiModelType, AiProviderEnum, AiTokenUsageType, AiUsageEventType } from "@movie-tracker/types"
 import { FetchClient, FetchError, HttpStatus } from "@movie-tracker/utils"
 import { Logger } from "@nestjs/common"
 import { z } from "zod"
@@ -172,9 +172,48 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     }
   }
 
+  private normalizeTokenCount(value?: number): number {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return 0
+    }
+
+    return Math.max(0, Math.trunc(value))
+  }
+
+  private extractTokenUsage(response: OpenAiChatCompletionResponse): AiTokenUsageType | undefined {
+    const usage = response.usage
+    if (!usage) {
+      return undefined
+    }
+
+    const promptTokens = this.normalizeTokenCount(usage.prompt_tokens)
+    const cachedTokens = this.normalizeTokenCount(
+      usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens,
+    )
+    const completionTokens = this.normalizeTokenCount(usage.completion_tokens)
+    const totalTokens = usage.total_tokens !== undefined
+      ? this.normalizeTokenCount(usage.total_tokens)
+      : promptTokens + completionTokens
+
+    if (promptTokens === 0 && cachedTokens === 0 && completionTokens === 0 && totalTokens === 0) {
+      return undefined
+    }
+
+    return {
+      promptTokens,
+      cachedTokens,
+      completionTokens,
+      totalTokens,
+    }
+  }
+
   private parseChatCompletionResponse(
     response: unknown,
-    args: { model: string, schemaName: string },
+    args: {
+      model: AiModelType
+      schemaName: string
+      onUsage?: (usage: AiUsageEventType) => void
+    },
   ): OpenAiChatCompletionResponse {
     const parsed = openAiChatCompletionResponseSchema.safeParse(response)
     if (!parsed.success) {
@@ -195,17 +234,35 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
       })
     }
 
-    if (parsed.data.usage) {
-      const usage = parsed.data.usage
-      const cachedTokens = usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens
+    const tokenUsage = this.extractTokenUsage(parsed.data)
+    if (tokenUsage) {
       this.logger.debug({
         provider: this.name,
         model: args.model,
         schemaName: args.schemaName,
-        promptTokens: usage.prompt_tokens,
-        cachedTokens,
-        completionTokens: usage.completion_tokens,
+        promptTokens: tokenUsage.promptTokens,
+        cachedTokens: tokenUsage.cachedTokens,
+        completionTokens: tokenUsage.completionTokens,
+        totalTokens: tokenUsage.totalTokens,
       }, "AI provider usage")
+
+      if (args.onUsage) {
+        try {
+          args.onUsage({
+            provider: this.name,
+            model: args.model,
+            ...tokenUsage,
+          })
+        }
+        catch (error) {
+          this.logger.warn({
+            err: error,
+            provider: this.name,
+            model: args.model,
+            schemaName: args.schemaName,
+          }, "AI usage callback failed")
+        }
+      }
     }
 
     return parsed.data
@@ -252,6 +309,7 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     const parsedResponse = this.parseChatCompletionResponse(rawResponse, {
       model: args.model,
       schemaName: args.schemaName,
+      onUsage: args.onUsage,
     })
     return this.extractStructuredContent(parsedResponse, args.schemaName)
   }

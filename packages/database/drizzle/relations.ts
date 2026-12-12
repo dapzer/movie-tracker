@@ -11,6 +11,7 @@ import {
   mediaRecommendations,
   notifications,
   recommendationSessions,
+  recommendationTokenUsages,
   releaseSubscriptions,
   trackingData,
   tvEpisodeWatches,
@@ -54,6 +55,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   tvEpisodeWatches: many(tvEpisodeWatches),
   dataImports: many(dataImports),
   recommendationSessions: many(recommendationSessions),
+  recommendationTokenUsages: many(recommendationTokenUsages),
 }))
 
 export const recommendationSessionsRelations = relations(recommendationSessions, ({ one, many }) => ({
@@ -62,6 +64,18 @@ export const recommendationSessionsRelations = relations(recommendationSessions,
     references: [users.id],
   }),
   recommendations: many(mediaRecommendations),
+  tokenUsages: many(recommendationTokenUsages),
+}))
+
+export const recommendationTokenUsagesRelations = relations(recommendationTokenUsages, ({ one }) => ({
+  user: one(users, {
+    fields: [recommendationTokenUsages.userId],
+    references: [users.id],
+  }),
+  session: one(recommendationSessions, {
+    fields: [recommendationTokenUsages.sessionId],
+    references: [recommendationSessions.id],
+  }),
 }))
 
 export const mediaRecommendationsRelations = relations(mediaRecommendations, ({ one }) => ({

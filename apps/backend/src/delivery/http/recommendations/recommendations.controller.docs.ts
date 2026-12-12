@@ -44,18 +44,6 @@ export function GetRecommendationSessionDocs() {
   )
 }
 
-export function CreateRecommendationsDocs() {
-  return applyDecorators(
-    ApiOperation({ summary: "Generate movie and TV show recommendations from media items" }),
-    ApiSecurity("cookie"),
-    ApiCreatedResponse({ description: "Recommendations generated and new session created", type: RecommendationResponseDto }),
-    ApiBadRequestResponse({ description: "Invalid recommendation input", type: ErrorResponseDto }),
-    ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
-    ApiTooManyRequestsResponse({ description: "Recommendation rate limit exceeded", type: ErrorResponseDto }),
-    ApiBadGatewayResponse({ description: "AI provider failed or returned invalid output", type: ErrorResponseDto }),
-  )
-}
-
 export function RefreshRecommendationsDocs() {
   return applyDecorators(
     ApiOperation({ summary: "Generate new recommendations and exclude the session history" }),

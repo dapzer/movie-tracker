@@ -24,3 +24,15 @@ export type AiProviderModelConfig = {
     model: AiProviderModelMap[K]
   }
 }[AiProviderEnum]
+
+export interface AiTokenUsageType {
+  promptTokens: number
+  cachedTokens: number
+  completionTokens: number
+  totalTokens: number
+}
+
+export interface AiUsageEventType extends AiTokenUsageType {
+  provider: AiProviderEnum
+  model: AiModelType
+}

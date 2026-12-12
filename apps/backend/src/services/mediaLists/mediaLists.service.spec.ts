@@ -77,8 +77,8 @@ function createHarness(options: { empty?: boolean, ownerId?: string } = {}) {
   const trackingQueryItemIds: string[][] = []
 
   const calls: Array<{
-    type: string
     args: {
+      sessionId: string
       items: RecommendationInputItemType[]
       scope?: string
       excludeMediaItems?: Array<{ mediaId: number, mediaType: MediaTypeEnum }>
@@ -86,12 +86,8 @@ function createHarness(options: { empty?: boolean, ownerId?: string } = {}) {
   }> = []
   const limitCalls: Array<{ userId: string, scope: string }> = []
   const recommendationsService = {
-    create: async (args) => {
-      calls.push({ type: "create", args })
-      return { sessionId, recommendations: [] }
-    },
     refresh: async (args) => {
-      calls.push({ type: "refresh", args })
+      calls.push({ args })
       return { sessionId, recommendations: [] }
     },
     getLimit: async (args: { userId: string, scope: string }) => {
@@ -151,11 +147,11 @@ describe("MediaListsService recommendations", () => {
   it("joins item details, ratings, review text, and notes by media type and item", async () => {
     const { service, calls, getIdentifiersCallsCount } = createHarness()
 
-    const result = await service.generateRecommendations({ mediaListId, userId, count: 5 })
+    const result = await service.generateRecommendations({ mediaListId, userId, count: 5, sessionId })
 
     assert.equal(result.sessionId, sessionId)
     assert.equal(getIdentifiersCallsCount(), 0)
-    assert.equal(calls[0]?.type, "create")
+    assert.equal(calls[0]?.args.sessionId, sessionId)
     assert.equal(calls[0]?.args.scope, "media-list")
     assert.deepEqual(calls[0]?.args.excludeMediaItems, [
       { mediaId: 1, mediaType: MediaTypeEnum.MOVIE },
@@ -189,7 +185,7 @@ describe("MediaListsService recommendations", () => {
     await service.generateRecommendations({ mediaListId, userId, count: 5, sessionId })
 
     assert.equal(calls.length, 1)
-    assert.equal(calls[0]?.type, "refresh")
+    assert.equal(calls[0]?.args.sessionId, sessionId)
     assert.equal(calls[0]?.args.items.length, 2)
   })
 
@@ -200,6 +196,7 @@ describe("MediaListsService recommendations", () => {
       mediaListId,
       userId,
       count: 5,
+      sessionId,
       statuses: [MediaItemStatusNameEnum.VIEWED],
       mediaTypes: [MediaTypeEnum.MOVIE],
       genres: [80],
@@ -229,6 +226,7 @@ describe("MediaListsService recommendations", () => {
       mediaListId,
       userId,
       count: 5,
+      sessionId,
       statuses: [],
       mediaTypes: [],
       genres: [],
@@ -246,6 +244,7 @@ describe("MediaListsService recommendations", () => {
         mediaListId,
         userId,
         count: 5,
+        sessionId,
         statuses: [MediaItemStatusNameEnum.WAIT_NEW_PART],
       }),
       (error: unknown) => error instanceof MediaListRecommendationFiltersEmptyError
@@ -259,7 +258,7 @@ describe("MediaListsService recommendations", () => {
     const { service, calls } = createHarness({ ownerId: "another-user" })
 
     await assert.rejects(
-      service.generateRecommendations({ mediaListId, userId, count: 5 }),
+      service.generateRecommendations({ mediaListId, userId, count: 5, sessionId }),
       MediaListUnauthorizedError,
     )
     assert.equal(calls.length, 0)
@@ -269,7 +268,7 @@ describe("MediaListsService recommendations", () => {
     const { service, calls } = createHarness({ empty: true })
 
     await assert.rejects(
-      service.generateRecommendations({ mediaListId, userId, count: 5 }),
+      service.generateRecommendations({ mediaListId, userId, count: 5, sessionId }),
       MediaListEmptyForRecommendationsError,
     )
     assert.equal(calls.length, 0)

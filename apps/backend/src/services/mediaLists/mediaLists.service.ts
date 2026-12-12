@@ -154,7 +154,7 @@ export class MediaListsService {
     mediaListId: string
     userId: string
     count: number
-    sessionId?: string
+    sessionId: string
   } & MediaListRecommendationsSourceFiltersType) {
     await this.validateIsListOwner(args.mediaListId, args.userId)
 
@@ -232,18 +232,8 @@ export class MediaListsService {
       mediaType: item.mediaType,
     }))
 
-    if (args.sessionId) {
-      return this.recommendationsService.refresh({
-        sessionId: args.sessionId,
-        userId: args.userId,
-        items,
-        count: args.count,
-        scope: "media-list",
-        excludeMediaItems,
-      })
-    }
-
-    return this.recommendationsService.create({
+    return this.recommendationsService.refresh({
+      sessionId: args.sessionId,
       userId: args.userId,
       items,
       count: args.count,

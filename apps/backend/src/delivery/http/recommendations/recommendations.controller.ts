@@ -6,7 +6,6 @@ import { RecommendationsService } from "@/services/recommendations/recommendatio
 import { UserDto } from "@/services/users/dto/user.dto"
 import { User } from "@/services/users/user.decorator"
 import {
-  CreateRecommendationsDocs,
   CreateRecommendationSessionDocs,
   GetRecommendationSessionDocs,
   RecommendationsControllerDocs,
@@ -39,20 +38,6 @@ export class RecommendationsController {
     return this.recommendationsService.getSessionRecommendations({
       sessionId: params.sessionId,
       userId: user.id,
-    })
-  }
-
-  @Post()
-  @CreateRecommendationsDocs()
-  @UseGuards(AuthGuard)
-  async createRecommendations(
-    @Body() body: GenerateRecommendationsDto,
-    @User() user: UserDto,
-  ) {
-    return this.recommendationsService.create({
-      userId: user.id,
-      items: body.items,
-      count: body.count,
     })
   }
 

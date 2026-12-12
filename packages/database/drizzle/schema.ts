@@ -219,6 +219,22 @@ export const mediaRecommendations = pgTable("media_recommendations", {
   ),
 ])
 
+export const recommendationTokenUsages = pgTable("recommendation_token_usages", {
+  id: uuid().defaultRandom().primaryKey().notNull(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onUpdate: "cascade", onDelete: "cascade" }),
+  sessionId: uuid("session_id").notNull().references(() => recommendationSessions.id, { onUpdate: "cascade", onDelete: "cascade" }),
+  provider: text().notNull(),
+  model: text().notNull(),
+  promptTokens: integer("prompt_tokens").default(0).notNull(),
+  cachedTokens: integer("cached_tokens").default(0).notNull(),
+  completionTokens: integer("completion_tokens").default(0).notNull(),
+  totalTokens: integer("total_tokens").default(0).notNull(),
+  createdAt: timestamp("created_at", { precision: 3, mode: "date", withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  index("recommendation_token_usages_user_id_created_at_idx").on(table.userId, table.createdAt),
+  index("recommendation_token_usages_session_id_idx").on(table.sessionId),
+])
+
 export const mediaListLikes = pgTable("media_list_likes", {
   id: uuid().defaultRandom().primaryKey().notNull(),
   mediaListId: uuid("media_list_id").notNull().references(() => mediaLists.id, { onUpdate: "cascade", onDelete: "cascade" }),

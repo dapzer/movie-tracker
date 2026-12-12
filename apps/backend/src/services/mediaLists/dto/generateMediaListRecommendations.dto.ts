@@ -12,7 +12,7 @@ const generateMediaListRecommendationsSchema = z.object({
     maximum: RECOMMENDATION_COUNT_MAX,
     example: RECOMMENDATION_COUNT_DEFAULT,
   }),
-  sessionId: z.uuid().optional().meta({ format: "uuid" }),
+  sessionId: z.uuid().meta({ format: "uuid" }),
   statuses: z.array(z.enum(MediaItemStatusNameEnum)).optional().meta({
     enum: MediaItemStatusNameEnum,
     isArray: true,

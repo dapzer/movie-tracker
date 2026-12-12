@@ -3,6 +3,8 @@ import { DrizzleMediaRatingRepository } from "@/repositories/mediaRating/Drizzle
 import { MediaRatingRepositorySymbol } from "@/repositories/mediaRating/MediaRatingRepositoryInterface"
 import { DrizzleRecommendationRepository } from "@/repositories/recommendation/DrizzleRecommendationRepository"
 import { RecommendationRepositorySymbol } from "@/repositories/recommendation/RecommendationRepositoryInterface"
+import { DrizzleRecommendationTokenUsageRepository } from "@/repositories/recommendationTokenUsage/DrizzleRecommendationTokenUsageRepository"
+import { RecommendationTokenUsageRepositorySymbol } from "@/repositories/recommendationTokenUsage/RecommendationTokenUsageRepositoryInterface"
 import { MediaDetailsServiceModule } from "@/services/mediaDetails/mediaDetails.module"
 import { RecommendationGeneratorModule } from "@/services/recommendationGenerator/recommendationGenerator.module"
 import { RecommendationQuotaModule } from "@/services/recommendationQuota/recommendationQuota.module"
@@ -19,6 +21,7 @@ import { TmdbResolverModule } from "@/services/tmdbResolver/tmdbResolver.module"
   providers: [
     RecommendationsService,
     { provide: RecommendationRepositorySymbol, useClass: DrizzleRecommendationRepository },
+    { provide: RecommendationTokenUsageRepositorySymbol, useClass: DrizzleRecommendationTokenUsageRepository },
     { provide: MediaRatingRepositorySymbol, useClass: DrizzleMediaRatingRepository },
   ],
   exports: [RecommendationsService],
