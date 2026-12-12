@@ -15,6 +15,7 @@ import {
 
 import { MediaListDto } from "@/services/mediaLists/dto/mediaList.dto"
 import { MediaListLikeDto } from "@/services/mediaLists/dto/mediaListLike.dto"
+import { MediaListRecommendationsLimitDto } from "@/services/mediaLists/dto/mediaListRecommendationsLimit.dto"
 import { RecommendationResponseDto } from "@/services/recommendations/dto/recommendation.dto"
 import { ErrorResponseDto } from "@/shared/dto/errorResponse.dto"
 
@@ -51,6 +52,16 @@ export function CreateMediaListDocs() {
     ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
     ApiForbiddenResponse({ description: "Media list limit reached", type: ErrorResponseDto }),
     ApiInternalServerErrorResponse({ description: "Failed to create media list", type: ErrorResponseDto }),
+  )
+}
+
+export function GetMediaListRecommendationsLimitDocs() {
+  return applyDecorators(
+    ApiOperation({ summary: "Get the current media list recommendation rate limit without consuming it" }),
+    ApiSecurity("cookie"),
+    ApiOkResponse({ description: "Current recommendation limit, remaining requests, and reset time", type: MediaListRecommendationsLimitDto }),
+    ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
+    ApiForbiddenResponse({ description: "Not owner of media list", type: ErrorResponseDto }),
   )
 }
 

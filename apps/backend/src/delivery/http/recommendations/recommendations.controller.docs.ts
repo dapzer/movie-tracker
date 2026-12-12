@@ -2,6 +2,7 @@ import { applyDecorators } from "@nestjs/common"
 import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -40,6 +41,7 @@ export function RefreshRecommendationsDocs() {
     ApiBadRequestResponse({ description: "Invalid recommendation input", type: ErrorResponseDto }),
     ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
     ApiNotFoundResponse({ description: "Recommendation session not found", type: ErrorResponseDto }),
+    ApiConflictResponse({ description: "Recommendation session is already being refreshed", type: ErrorResponseDto }),
     ApiTooManyRequestsResponse({ description: "Recommendation rate limit exceeded", type: ErrorResponseDto }),
     ApiBadGatewayResponse({ description: "AI provider failed or returned invalid output", type: ErrorResponseDto }),
   )

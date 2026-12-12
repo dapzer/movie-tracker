@@ -23,6 +23,22 @@ const zBoolean = z
     throw new TypeError(`Invalid boolean: ${value}`)
   })
 
+export const AI_PROVIDER_NAMES = ["opencode-go", "openrouter"] as const
+
+export const AI_PROVIDER_DEFAULTS = {
+  provider: "opencode-go" as const,
+  opencodeGo: {
+    apiUrl: "https://opencode.ai/inference/go/openai/v1",
+    model: "deepseek-v4.1-flash",
+    timeoutMs: 300000,
+  },
+  openRouter: {
+    apiUrl: "https://openrouter.ai/api/v1",
+    model: "openai/gpt-4o-mini",
+    timeoutMs: 60000,
+  },
+} as const
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   API_BASE_URL: z.string(),
@@ -53,16 +69,16 @@ export const envSchema = z.object({
   TMDB_IMAGE_API_URL: z.string(),
   TMDB_API_KEY: z.string(),
 
-  AI_PROVIDER: z.enum(["opencode-go", "openrouter"]).default("opencode-go"),
+  AI_PROVIDER: z.enum(AI_PROVIDER_NAMES).default(AI_PROVIDER_DEFAULTS.provider),
   OPENCODE_GO_API_KEY: z.string().optional(),
-  OPENCODE_GO_API_URL: z.url().default("https://opencode.ai/inference/go/openai/v1"),
-  OPENCODE_GO_MODEL: z.string().default("deepseek-v4.1-flash"),
-  OPENCODE_GO_TIMEOUT_MS: zNumber.default(300000),
+  OPENCODE_GO_API_URL: z.url().default(AI_PROVIDER_DEFAULTS.opencodeGo.apiUrl),
+  OPENCODE_GO_MODEL: z.string().default(AI_PROVIDER_DEFAULTS.opencodeGo.model),
+  OPENCODE_GO_TIMEOUT_MS: zNumber.default(AI_PROVIDER_DEFAULTS.opencodeGo.timeoutMs),
 
   OPENROUTER_API_KEY: z.string().optional(),
-  OPENROUTER_API_URL: z.url().default("https://openrouter.ai/api/v1"),
-  OPENROUTER_MODEL: z.string().default("openai/gpt-4o-mini"),
-  OPENROUTER_TIMEOUT_MS: zNumber.default(60000),
+  OPENROUTER_API_URL: z.url().default(AI_PROVIDER_DEFAULTS.openRouter.apiUrl),
+  OPENROUTER_MODEL: z.string().default(AI_PROVIDER_DEFAULTS.openRouter.model),
+  OPENROUTER_TIMEOUT_MS: zNumber.default(AI_PROVIDER_DEFAULTS.openRouter.timeoutMs),
 
   MEDIA_REVIEWS_MODERATION_REQUIRED: zBoolean.default(false),
 })

@@ -1,6 +1,7 @@
 import {
   MEDIA_LIST_COUNT_LIMIT,
   MediaListAccessLevelEnum,
+  MediaListRecommendationsSourceFiltersType,
   MediaListType,
   MediaTypeEnum,
   NotificationTypeEnum,
@@ -135,12 +136,23 @@ export class MediaListsService {
     })
   }
 
+  async getRecommendationsLimit(args: {
+    mediaListId: string
+    userId: string
+  }) {
+    await this.validateIsListOwner(args.mediaListId, args.userId)
+    return this.recommendationsService.getLimit({
+      userId: args.userId,
+      scope: "media-list",
+    })
+  }
+
   async generateRecommendations(args: {
     mediaListId: string
     userId: string
     count: number
     sessionId?: string
-  }) {
+  } & MediaListRecommendationsSourceFiltersType) {
     const mediaList = await this.mediaListRepository.getById({ id: args.mediaListId })
     if (!mediaList) {
       throw new MediaListNotFoundError({ mediaListId: args.mediaListId })
@@ -149,19 +161,40 @@ export class MediaListsService {
       throw new MediaListUnauthorizedError({ userId: args.userId, mediaListId: args.mediaListId })
     }
 
-    const mediaItems = await this.mediaItemRepository.getByListId({
-      mediaListId: args.mediaListId,
-      withoutLimit: true,
-    })
-    if (!mediaItems.items.length) {
+    const statuses = args.statuses?.length ? args.statuses : undefined
+    const mediaTypes = args.mediaTypes?.length ? args.mediaTypes : undefined
+    const genres = args.genres?.length ? args.genres : undefined
+    const hasSourceFilters = Boolean(statuses || mediaTypes || genres)
+
+    const [mediaItems, allListIdentifiers] = await Promise.all([
+      this.mediaItemRepository.getByListId({
+        mediaListId: args.mediaListId,
+        withoutLimit: true,
+        statuses,
+        mediaTypes,
+        genres,
+      }),
+      hasSourceFilters
+        ? this.mediaItemRepository.getMediaIdentifiersByListId({ mediaListId: args.mediaListId })
+        : Promise.resolve(undefined),
+    ])
+
+    const sourceIdentifiers: Array<{ mediaId: number, mediaType: MediaTypeEnum }>
+      = allListIdentifiers ?? mediaItems.items
+    if (!sourceIdentifiers.length) {
       throw new BadArgumentsError("Cannot generate recommendations for an empty media list.")
     }
 
-    const mediaIds = Array.from(new Set(mediaItems.items.map(item => item.mediaId)))
+    const filteredMediaItems = mediaItems.items
+    if (!filteredMediaItems.length) {
+      throw new BadArgumentsError("No media list items match the provided recommendation filters.")
+    }
+
+    const mediaIds = Array.from(new Set(filteredMediaItems.map(item => item.mediaId)))
     const [mediaRatings, mediaReviews, trackingData] = await Promise.all([
       this.mediaRatingRepository.getByUserIdAndMediaIds({ userId: args.userId, mediaIds }),
       this.mediaReviewRepository.getByUserIdAndMediaIds({ userId: args.userId, mediaIds }),
-      this.trackingDataRepository.getByMediaItemIds(mediaItems.items.map(item => item.id)),
+      this.trackingDataRepository.getByMediaItemIds(filteredMediaItems.map(item => item.id)),
     ])
     const getMediaKey = (args: { mediaType: MediaTypeEnum, mediaId: number }) => `${args.mediaType}:${args.mediaId}`
     const ratingByMedia = new Map((mediaRatings ?? []).map(rating => [
@@ -174,7 +207,7 @@ export class MediaListsService {
     ]))
     const noteByMediaItemId = new Map(trackingData.map(tracking => [tracking.mediaItemId, tracking.note]))
 
-    const items = mediaItems.items.map((item): RecommendationInputItemType | null => {
+    const items = filteredMediaItems.map((item): RecommendationInputItemType | null => {
       const details = item.mediaDetails
       const title = details?.en.title || details?.ru.title
       if (!details || !title) {
@@ -198,16 +231,26 @@ export class MediaListsService {
       throw new BadArgumentsError("Cannot generate recommendations without media details.")
     }
 
-    const body = { items, count: args.count }
+    const excludeMediaKeys = Array.from(new Set(sourceIdentifiers.map(getMediaKey)))
+
     if (args.sessionId) {
       return this.recommendationsService.refresh({
         sessionId: args.sessionId,
         userId: args.userId,
-        body,
+        items,
+        count: args.count,
+        scope: "media-list",
+        excludeMediaKeys,
       })
     }
 
-    return this.recommendationsService.create({ userId: args.userId, body })
+    return this.recommendationsService.create({
+      userId: args.userId,
+      items,
+      count: args.count,
+      scope: "media-list",
+      excludeMediaKeys,
+    })
   }
 
   async create(userId: string, body?: CreateMediaListDto) {

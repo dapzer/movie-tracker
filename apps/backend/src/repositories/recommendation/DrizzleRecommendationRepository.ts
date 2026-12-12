@@ -1,5 +1,5 @@
 import { mediaDetails, mediaRecommendations, recommendationSessions } from "@movie-tracker/database"
-import { and, eq, inArray } from "@movie-tracker/database/drizzle"
+import { and, asc, eq, inArray } from "@movie-tracker/database/drizzle"
 import {
   MediaDetailsType,
   MediaTypeEnum,
@@ -7,7 +7,6 @@ import {
   StoredRecommendationType,
 } from "@movie-tracker/types"
 import { Injectable } from "@nestjs/common"
-import { asc } from "drizzle-orm"
 import { RecommendationRepositoryInterface } from "@/repositories/recommendation/RecommendationRepositoryInterface"
 import { DrizzleService } from "@/services/drizzle/drizzle.service"
 import { InternalError } from "@/shared/errors/core"
@@ -46,6 +45,15 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     }
   }
 
+  private parseReleaseYear(releaseDate?: string): number {
+    if (!releaseDate) {
+      return 0
+    }
+
+    const parsed = Number(releaseDate.slice(0, 4))
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 0
+  }
+
   private convertRecommendationToInterface(args: {
     recommendation: MediaRecommendationRow
     mediaDetails: MediaDetailsRow
@@ -58,7 +66,7 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
       mediaDetailsId: args.recommendation.mediaDetailsId,
       mediaType: MediaTypeEnum[args.recommendation.mediaType.toUpperCase() as keyof typeof MediaTypeEnum],
       title: details.en.title || details.ru.title,
-      releaseYear: Number(details.releaseDate?.slice(0, 4)),
+      releaseYear: this.parseReleaseYear(details.releaseDate),
       reason: args.recommendation.reason,
       mediaDetails: details,
       createdAt: args.recommendation.createdAt,
@@ -104,12 +112,13 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
 
   async getRecommendationsBySessionId(sessionId: string) {
     const rows = await this.drizzle.client
-      .select({ id: mediaRecommendations.id })
+      .select({ recommendation: mediaRecommendations, mediaDetails })
       .from(mediaRecommendations)
+      .innerJoin(mediaDetails, eq(mediaDetails.id, mediaRecommendations.mediaDetailsId))
       .where(eq(mediaRecommendations.sessionId, sessionId))
       .orderBy(asc(mediaRecommendations.createdAt), asc(mediaRecommendations.id))
 
-    return this.getRecommendationsByIds(rows.map(row => row.id))
+    return rows.map(row => this.convertRecommendationToInterface(row))
   }
 
   async addRecommendations(args: Parameters<RecommendationRepositoryInterface["addRecommendations"]>[0]) {

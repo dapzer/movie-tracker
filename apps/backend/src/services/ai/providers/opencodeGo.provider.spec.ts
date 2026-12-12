@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "node:test"
 import { ConfigService } from "@nestjs/config"
-import { AiStructuredGenerationArgs } from "@/services/ai/aiProvider.interface"
+import { AiProviderGenerationArgs } from "@/services/ai/aiProvider.interface"
 import { OpenCodeGoProvider } from "@/services/ai/providers/opencodeGo.provider"
 import {
   AiProviderConfigurationError,
@@ -13,12 +13,12 @@ import {
 } from "@/shared/errors/ai"
 
 const originalFetch = globalThis.fetch
-const generationArgs: AiStructuredGenerationArgs = {
+const generationArgs: AiProviderGenerationArgs = {
   systemPrompt: "System prompt",
   userPrompt: "User prompt",
   schemaName: "structured_response",
   schema: { type: "object" },
-  sessionId: "ses_recommendations_test",
+  cacheKey: "recommendations_test",
 }
 
 function createConfig(apiKey = "secret", apiUrl = "https://opencode.ai/inference/go/openai/v1") {
@@ -43,7 +43,7 @@ afterEach(() => {
 })
 
 describe("OpenCodeGoProvider", () => {
-  it("requests DeepSeek structured output with the required Go headers", async () => {
+  it("requests DeepSeek structured output with the required Go headers and prefixed cacheKey", async () => {
     let requestUrl = ""
     let requestInit: RequestInit | undefined
     globalThis.fetch = async (input, init) => {
@@ -69,6 +69,31 @@ describe("OpenCodeGoProvider", () => {
     assert.equal(requestBody.response_format.json_schema.strict, true)
     assert.equal(requestBody.reasoning_effort, "low")
     assert.equal(requestBody.stream, false)
+  })
+
+  it("generates a distinct session header per request when cacheKey is omitted", async () => {
+    const sessionHeaders: string[] = []
+    globalThis.fetch = async (_input, init) => {
+      sessionHeaders.push(new Headers(init?.headers).get("x-opencode-session") ?? "")
+      return jsonResponse({
+        choices: [{ message: { content: JSON.stringify({ value: "ok" }) } }],
+      })
+    }
+    const provider = new OpenCodeGoProvider(createConfig())
+    const argsWithoutCacheKey: AiProviderGenerationArgs = {
+      systemPrompt: generationArgs.systemPrompt,
+      userPrompt: generationArgs.userPrompt,
+      schemaName: generationArgs.schemaName,
+      schema: generationArgs.schema,
+    }
+
+    await provider.generateStructured(argsWithoutCacheKey)
+    await provider.generateStructured(argsWithoutCacheKey)
+
+    assert.equal(sessionHeaders.length, 2)
+    assert.match(sessionHeaders[0], /^ses_/)
+    assert.match(sessionHeaders[1], /^ses_/)
+    assert.notEqual(sessionHeaders[0], sessionHeaders[1])
   })
 
   it("accepts a configured URL that already includes the chat completions endpoint", async () => {
@@ -121,7 +146,7 @@ describe("OpenCodeGoProvider", () => {
 
     await assert.rejects(
       provider.generateStructured(generationArgs),
-      (error) => {
+      (error: unknown) => {
         assert.ok(error instanceof AiProviderTokenLimitError)
         assert.equal(error.details?.finishReason, "length")
         assert.match(error.message, /token budget/)
@@ -158,11 +183,12 @@ describe("OpenCodeGoProvider", () => {
     assert.equal(requestsCount, 2)
   })
 
-  it("falls back to JSON object output when JSON Schema is temporarily unavailable", async () => {
+  it("falls back to JSON object output with a fresh AbortSignal when JSON Schema is unavailable", async () => {
     const requestBodies: Array<Record<string, any>> = []
+    const signals: Array<AbortSignal | null | undefined> = []
     globalThis.fetch = async (_input, init) => {
-      const body = JSON.parse(String(init?.body))
-      requestBodies.push(body)
+      requestBodies.push(JSON.parse(String(init?.body)))
+      signals.push(init?.signal)
       if (requestBodies.length === 1) {
         return jsonResponse({
           error: { message: "Upstream request failed: [invalid_request_error] This response_format type is unavailable now" },
@@ -182,6 +208,7 @@ describe("OpenCodeGoProvider", () => {
     assert.equal(requestBodies[1].response_format.type, "json_object")
     assert.match(requestBodies[1].messages[0].content, /JSON Schema/)
     assert.match(requestBodies[1].messages[0].content, /"type":"object"/)
+    assert.notEqual(signals[0], signals[1])
   })
 
   it("maps upstream HTTP failures and preserves the nested OpenCode Go message", async () => {
@@ -192,7 +219,7 @@ describe("OpenCodeGoProvider", () => {
 
     await assert.rejects(
       provider.generateStructured(generationArgs),
-      (error) => {
+      (error: unknown) => {
         assert.ok(error instanceof AiProviderRequestError)
         assert.equal(error.details?.provider, "opencode-go")
         assert.equal(error.details?.status, 404)

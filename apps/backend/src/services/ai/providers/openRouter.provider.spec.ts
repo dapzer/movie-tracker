@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it } from "node:test"
 import { ConfigService } from "@nestjs/config"
-import { AiStructuredGenerationArgs } from "@/services/ai/aiProvider.interface"
+import { AiProviderGenerationArgs } from "@/services/ai/aiProvider.interface"
 import { OpenRouterProvider } from "@/services/ai/providers/openRouter.provider"
 import {
   AiProviderConfigurationError,
@@ -13,7 +13,7 @@ import {
 } from "@/shared/errors/ai"
 
 const originalFetch = globalThis.fetch
-const generationArgs: AiStructuredGenerationArgs = {
+const generationArgs: AiProviderGenerationArgs = {
   systemPrompt: "System prompt",
   userPrompt: "User prompt",
   schemaName: "structured_response",
@@ -112,7 +112,7 @@ describe("OpenRouterProvider", () => {
 
     await assert.rejects(
       provider.generateStructured(generationArgs),
-      (error) => {
+      (error: unknown) => {
         assert.ok(error instanceof AiProviderTokenLimitError)
         assert.equal(error.details?.finishReason, "length")
         assert.match(error.message, /token budget/)
@@ -121,14 +121,24 @@ describe("OpenRouterProvider", () => {
     )
   })
 
-  it("passes retryCount to the HTTP client for retryable upstream responses", async () => {
+  it("reports truncated non-empty JSON with finish_reason=length as a token-limit error", async () => {
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      choices: [{ finish_reason: "length", message: { content: "{\"value\":\"unfinished" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })
+    const provider = new OpenRouterProvider(createConfig())
+
+    await assert.rejects(provider.generateStructured(generationArgs), AiProviderTokenLimitError)
+  })
+
+  it("retries non-JSON HTML 503 responses instead of failing JSON error parsing", async () => {
     let requestsCount = 0
     globalThis.fetch = async () => {
       requestsCount++
       if (requestsCount === 1) {
-        return new Response(JSON.stringify({ message: "Temporarily unavailable" }), {
+        return new Response("<html><body>503 Service Unavailable</body></html>", {
           status: 503,
-          headers: { "Content-Type": "application/json" },
+          statusText: "Service Unavailable",
+          headers: { "Content-Type": "text/html" },
         })
       }
       return new Response(JSON.stringify({
@@ -154,7 +164,7 @@ describe("OpenRouterProvider", () => {
 
     await assert.rejects(
       provider.generateStructured(generationArgs),
-      (error) => {
+      (error: unknown) => {
         assert.ok(error instanceof AiProviderRequestError)
         assert.equal(error.details?.status, 404)
         assert.equal(error.details?.upstreamMessage, "No endpoints found that support structured outputs")

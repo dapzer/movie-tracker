@@ -1,7 +1,4 @@
-import { getMillisecondsFromMins } from "@movie-tracker/utils"
-import { Body, Controller, Param, Post, UseGuards } from "@nestjs/common"
-import { Throttle } from "@nestjs/throttler"
-import { ThrottlerBehindProxyGuard } from "@/guards/throttlerBehindProxy.guard"
+import { Body, Controller, HttpCode, HttpStatus, Param, Post, UseGuards } from "@nestjs/common"
 import { AuthGuard } from "@/services/auth/guards/auth.guard"
 import { GenerateRecommendationsDto } from "@/services/recommendations/dto/generateRecommendations.dto"
 import { RecommendationSessionParamsDto } from "@/services/recommendations/dto/recommendation.dto"
@@ -14,13 +11,6 @@ import {
   RefreshRecommendationsDocs,
 } from "./recommendations.controller.docs"
 
-const recommendationsThrottle = {
-  default: {
-    limit: 5,
-    ttl: getMillisecondsFromMins(15),
-  },
-}
-
 @Controller("recommendations")
 @RecommendationsControllerDocs()
 export class RecommendationsController {
@@ -28,19 +18,22 @@ export class RecommendationsController {
 
   @Post()
   @CreateRecommendationsDocs()
-  @Throttle(recommendationsThrottle)
-  @UseGuards(AuthGuard, ThrottlerBehindProxyGuard)
+  @UseGuards(AuthGuard)
   async createRecommendations(
     @Body() body: GenerateRecommendationsDto,
     @User() user: UserDto,
   ) {
-    return this.recommendationsService.create({ userId: user.id, body })
+    return this.recommendationsService.create({
+      userId: user.id,
+      items: body.items,
+      count: body.count,
+    })
   }
 
   @Post(":sessionId/refresh")
+  @HttpCode(HttpStatus.OK)
   @RefreshRecommendationsDocs()
-  @Throttle(recommendationsThrottle)
-  @UseGuards(AuthGuard, ThrottlerBehindProxyGuard)
+  @UseGuards(AuthGuard)
   async refreshRecommendations(
     @Param() params: RecommendationSessionParamsDto,
     @Body() body: GenerateRecommendationsDto,
@@ -49,7 +42,8 @@ export class RecommendationsController {
     return this.recommendationsService.refresh({
       sessionId: params.sessionId,
       userId: user.id,
-      body,
+      items: body.items,
+      count: body.count,
     })
   }
 }

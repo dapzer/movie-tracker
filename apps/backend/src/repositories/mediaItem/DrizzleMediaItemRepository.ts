@@ -279,7 +279,10 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
       : sql`false`
 
     const conditions = [eq(mediaItems.mediaListId, args.mediaListId)]
-    if (args.status) {
+    if (args.statuses?.length) {
+      conditions.push(inArray(trackingData.currentStatus, args.statuses))
+    }
+    else if (args.status) {
       conditions.push(eq(trackingData.currentStatus, args.status))
     }
     if (searchCondition) {

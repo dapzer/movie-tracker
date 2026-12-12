@@ -2,6 +2,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import {
+  MediaItemStatusNameEnum,
   MediaItemTrackingDataType,
   MediaItemType,
   MediaListType,
@@ -30,6 +31,7 @@ function createHarness(options: { empty?: boolean, ownerId?: string } = {}) {
           mediaType: MediaTypeEnum.MOVIE,
           mediaDetails: {
             releaseDate: "1999-10-15",
+            genres: [18, 80],
             en: { title: "Fight Club", originalTitle: "Fight Club" },
             ru: { title: "Бойцовский клуб", originalTitle: "Fight Club" },
           },
@@ -40,6 +42,7 @@ function createHarness(options: { empty?: boolean, ownerId?: string } = {}) {
           mediaType: MediaTypeEnum.TV,
           mediaDetails: {
             releaseDate: "2017-12-01",
+            genres: [18, 10765],
             en: { title: "Dark", originalTitle: "Dark" },
             ru: { title: "Тьма", originalTitle: "Dark" },
           },
@@ -54,10 +57,27 @@ function createHarness(options: { empty?: boolean, ownerId?: string } = {}) {
     { mediaId: 1, mediaType: MediaTypeEnum.TV, content: "Complex mystery." },
   ] as MediaReview[]
   const tracking = [
-    { mediaItemId: "movie-item", note: "More psychological stories." },
-    { mediaItemId: "tv-item", note: "Prefer complete series." },
+    {
+      mediaItemId: "movie-item",
+      currentStatus: MediaItemStatusNameEnum.VIEWED,
+      note: "More psychological stories.",
+    },
+    {
+      mediaItemId: "tv-item",
+      currentStatus: MediaItemStatusNameEnum.WATCHING_NOW,
+      note: "Prefer complete series.",
+    },
   ] as MediaItemTrackingDataType[]
-  const calls: Array<{ type: string, args: { body: { items: RecommendationInputItemType[] } } }> = []
+  const trackingByMediaItemId = new Map(tracking.map(item => [item.mediaItemId, item]))
+  const getByListIdCalls: Array<Record<string, unknown>> = []
+  let getIdentifiersCallsCount = 0
+  const trackingQueryItemIds: string[][] = []
+
+  const calls: Array<{
+    type: string
+    args: { items: RecommendationInputItemType[], scope?: string, excludeMediaKeys?: Iterable<string> }
+  }> = []
+  const limitCalls: Array<{ userId: string, scope: string }> = []
   const recommendationsService = {
     create: async (args) => {
       calls.push({ type: "create", args })
@@ -67,31 +87,71 @@ function createHarness(options: { empty?: boolean, ownerId?: string } = {}) {
       calls.push({ type: "refresh", args })
       return { sessionId, recommendations: [] }
     },
+    getLimit: async (args: { userId: string, scope: string }) => {
+      limitCalls.push(args)
+      return { limit: 5, remaining: 4, resetAt: "2026-12-11T20:15:00.000Z" }
+    },
   } as unknown as RecommendationsService
   const service = new MediaListsService(
     { getById: async () => mediaList } as never,
-    { getByListId: async () => ({ items: mediaItems, totalCount: mediaItems.length }) } as never,
+    {
+      getByListId: async (query: {
+        statuses?: MediaItemStatusNameEnum[]
+        mediaTypes?: MediaTypeEnum[]
+        genres?: number[]
+      }) => {
+        getByListIdCalls.push(query)
+        const filtered = mediaItems.filter((item) => {
+          const matchesStatus = !query.statuses?.length
+            || query.statuses.includes(trackingByMediaItemId.get(item.id)?.currentStatus)
+          const matchesMediaType = !query.mediaTypes?.length || query.mediaTypes.includes(item.mediaType)
+          const matchesGenre = !query.genres?.length
+            || item.mediaDetails?.genres.some(genre => query.genres.includes(genre))
+          return matchesStatus && matchesMediaType && matchesGenre
+        })
+        return { items: filtered, totalCount: filtered.length }
+      },
+      getMediaIdentifiersByListId: async () => {
+        getIdentifiersCallsCount++
+        return mediaItems.map(item => ({ mediaId: item.mediaId, mediaType: item.mediaType }))
+      },
+    } as never,
     { getByUserIdAndMediaIds: async () => ratings } as never,
     { getByUserIdAndMediaIds: async () => reviews } as never,
-    { getByMediaItemIds: async () => tracking } as never,
+    {
+      getByMediaItemIds: async (ids: string[]) => {
+        trackingQueryItemIds.push(ids)
+        return tracking.filter(item => ids.includes(item.mediaItemId))
+      },
+    } as never,
     {} as never,
     {} as never,
     {} as never,
     {} as never,
     recommendationsService,
   )
-  return { service, calls }
+  return {
+    service,
+    calls,
+    limitCalls,
+    getByListIdCalls,
+    getIdentifiersCallsCount: () => getIdentifiersCallsCount,
+    trackingQueryItemIds,
+  }
 }
 
 describe("MediaListsService recommendations", () => {
   it("joins item details, ratings, review text, and notes by media type and item", async () => {
-    const { service, calls } = createHarness()
+    const { service, calls, getIdentifiersCallsCount } = createHarness()
 
     const result = await service.generateRecommendations({ mediaListId, userId, count: 5 })
 
     assert.equal(result.sessionId, sessionId)
+    assert.equal(getIdentifiersCallsCount(), 0)
     assert.equal(calls[0]?.type, "create")
-    assert.deepEqual(calls[0]?.args.body.items, [
+    assert.equal(calls[0]?.args.scope, "media-list")
+    assert.deepEqual(Array.from(calls[0]?.args.excludeMediaKeys ?? []), ["movie:1", "tv:1"])
+    assert.deepEqual(calls[0]?.args.items, [
       {
         title: "Fight Club",
         originalTitle: "Fight Club",
@@ -120,7 +180,66 @@ describe("MediaListsService recommendations", () => {
 
     assert.equal(calls.length, 1)
     assert.equal(calls[0]?.type, "refresh")
-    assert.equal(calls[0]?.args.body.items.length, 2)
+    assert.equal(calls[0]?.args.items.length, 2)
+  })
+
+  it("passes status, media type, and genre filters to SQL selection and still excludes full list mediaKeys", async () => {
+    const { service, calls, getByListIdCalls, getIdentifiersCallsCount, trackingQueryItemIds } = createHarness()
+
+    await service.generateRecommendations({
+      mediaListId,
+      userId,
+      count: 5,
+      statuses: [MediaItemStatusNameEnum.VIEWED],
+      mediaTypes: [MediaTypeEnum.MOVIE],
+      genres: [80],
+    })
+
+    assert.equal(calls.length, 1)
+    assert.equal(getIdentifiersCallsCount(), 1)
+    assert.deepEqual(getByListIdCalls[0], {
+      mediaListId,
+      withoutLimit: true,
+      statuses: [MediaItemStatusNameEnum.VIEWED],
+      mediaTypes: [MediaTypeEnum.MOVIE],
+      genres: [80],
+    })
+    assert.deepEqual(trackingQueryItemIds, [["movie-item"]])
+    assert.deepEqual(calls[0]?.args.items.map(item => item.title), ["Fight Club"])
+    assert.deepEqual(Array.from(calls[0]?.args.excludeMediaKeys ?? []), ["movie:1", "tv:1"])
+  })
+
+  it("treats empty source filters as no restriction", async () => {
+    const { service, calls, getIdentifiersCallsCount } = createHarness()
+
+    await service.generateRecommendations({
+      mediaListId,
+      userId,
+      count: 5,
+      statuses: [],
+      mediaTypes: [],
+      genres: [],
+    })
+
+    assert.equal(getIdentifiersCallsCount(), 0)
+    assert.equal(calls[0]?.args.items.length, 2)
+  })
+
+  it("rejects source filters that match no media list items", async () => {
+    const { service, calls, trackingQueryItemIds } = createHarness()
+
+    await assert.rejects(
+      service.generateRecommendations({
+        mediaListId,
+        userId,
+        count: 5,
+        statuses: [MediaItemStatusNameEnum.WAIT_NEW_PART],
+      }),
+      (error: unknown) => error instanceof BadArgumentsError
+        && error.message === "No media list items match the provided recommendation filters.",
+    )
+    assert.equal(calls.length, 0)
+    assert.equal(trackingQueryItemIds.length, 0)
   })
 
   it("allows only the media list owner to generate recommendations", async () => {
@@ -141,5 +260,31 @@ describe("MediaListsService recommendations", () => {
       BadArgumentsError,
     )
     assert.equal(calls.length, 0)
+  })
+
+  it("delegates recommendations limit lookup with the media-list scope for the list owner", async () => {
+    const { service, limitCalls } = createHarness()
+
+    const result = await service.getRecommendationsLimit({
+      mediaListId,
+      userId,
+    })
+
+    assert.deepEqual(limitCalls, [{ userId, scope: "media-list" }])
+    assert.equal(result.limit, 5)
+    assert.equal(result.remaining, 4)
+  })
+
+  it("rejects recommendations limit lookup for non-owners", async () => {
+    const { service, limitCalls } = createHarness({ ownerId: "another-user" })
+
+    await assert.rejects(
+      service.getRecommendationsLimit({
+        mediaListId,
+        userId,
+      }),
+      MediaListUnauthorizedError,
+    )
+    assert.equal(limitCalls.length, 0)
   })
 })

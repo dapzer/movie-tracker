@@ -1,3 +1,4 @@
+import { MediaItemStatusNameEnum, MediaTypeEnum } from "@movie-tracker/types"
 import { createZodDto } from "nestjs-zod"
 import { z } from "zod"
 import {
@@ -12,6 +13,20 @@ const generateMediaListRecommendationsSchema = z.object({
     example: RECOMMENDATION_COUNT_DEFAULT,
   }),
   sessionId: z.uuid().optional().meta({ format: "uuid" }),
+  statuses: z.array(z.enum(MediaItemStatusNameEnum)).optional().meta({
+    enum: MediaItemStatusNameEnum,
+    isArray: true,
+    example: [MediaItemStatusNameEnum.VIEWED],
+  }),
+  mediaTypes: z.array(z.enum(MediaTypeEnum)).optional().meta({
+    enum: MediaTypeEnum,
+    isArray: true,
+    example: [MediaTypeEnum.MOVIE],
+  }),
+  genres: z.array(z.number().int()).optional().meta({
+    isArray: true,
+    example: [18, 28],
+  }),
 })
 
 export class GenerateMediaListRecommendationsDto extends createZodDto(generateMediaListRecommendationsSchema) {}

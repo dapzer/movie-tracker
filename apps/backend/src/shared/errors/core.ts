@@ -36,6 +36,12 @@ export class UnprocessableError extends CustomError {
   }
 }
 
+export class TooManyRequestsError extends CustomError {
+  constructor(message = "Too many requests", options?: Omit<CustomErrorOptions, "message">) {
+    super(message, options)
+  }
+}
+
 export class InternalError extends CustomError {
   constructor(message = "Internal server error", options?: Omit<CustomErrorOptions, "message">) {
     super(message, options)

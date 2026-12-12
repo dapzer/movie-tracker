@@ -1,8 +1,5 @@
-import { getMillisecondsFromMins } from "@movie-tracker/utils"
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common"
-import { Throttle } from "@nestjs/throttler"
 import { isCuid } from "@paralleldrive/cuid2"
-import { ThrottlerBehindProxyGuard } from "@/guards/throttlerBehindProxy.guard"
 import { AuthGuard } from "@/services/auth/guards/auth.guard"
 import { CreateMediaListDto } from "@/services/mediaLists/dto/createMediaList.dto"
 import { CreateMediaListCloneDto } from "@/services/mediaLists/dto/createMediaListClone.dto"
@@ -23,6 +20,7 @@ import {
   DeleteMediaListDocs,
   GenerateMediaListRecommendationsDocs,
   GetMediaListByIdDocs,
+  GetMediaListRecommendationsLimitDocs,
   GetMediaListsDocs,
   MediaListsControllerDocs,
   UpdateMediaListDocs,
@@ -67,6 +65,19 @@ export class MediaListsController {
     )
   }
 
+  @Get(":id/recommendations/limit")
+  @UseGuards(AuthGuard)
+  @GetMediaListRecommendationsLimitDocs()
+  async getMediaListRecommendationsLimit(
+    @Param() params: UuidDto,
+    @User() user: UserDto,
+  ) {
+    return this.mediaListsService.getRecommendationsLimit({
+      mediaListId: params.id,
+      userId: user.id,
+    })
+  }
+
   @Post()
   @UseGuards(AuthGuard)
   @CreateMediaListDocs()
@@ -79,13 +90,7 @@ export class MediaListsController {
 
   @Post(":id/recommendations")
   @GenerateMediaListRecommendationsDocs()
-  @Throttle({
-    default: {
-      limit: 5,
-      ttl: getMillisecondsFromMins(15),
-    },
-  })
-  @UseGuards(AuthGuard, ThrottlerBehindProxyGuard)
+  @UseGuards(AuthGuard)
   async generateMediaListRecommendations(
     @Param() params: UuidDto,
     @User() user: UserDto,
@@ -96,6 +101,9 @@ export class MediaListsController {
       userId: user.id,
       count: body.count,
       sessionId: body.sessionId,
+      statuses: body.statuses,
+      mediaTypes: body.mediaTypes,
+      genres: body.genres,
     })
   }
 

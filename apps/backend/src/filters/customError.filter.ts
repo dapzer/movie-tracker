@@ -8,6 +8,7 @@ import {
   InternalError,
   NotFoundError,
   NotImplementedError,
+  TooManyRequestsError,
   UnauthorizedError,
   UnprocessableError,
 } from "@/shared/errors/core"
@@ -39,6 +40,7 @@ export class CustomErrorFilter implements ExceptionFilter {
     [NotFoundError, HttpStatus.NOT_FOUND],
     [ConflictError, HttpStatus.CONFLICT],
     [UnprocessableError, HttpStatus.UNPROCESSABLE_ENTITY],
+    [TooManyRequestsError, HttpStatus.TOO_MANY_REQUESTS],
     [ExternalServiceError, HttpStatus.BAD_GATEWAY],
     [InternalError, HttpStatus.INTERNAL_SERVER_ERROR],
     [NotImplementedError, HttpStatus.NOT_IMPLEMENTED],

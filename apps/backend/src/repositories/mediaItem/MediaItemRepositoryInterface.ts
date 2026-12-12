@@ -23,6 +23,7 @@ export interface MediaItemRepositoryInterface {
     mediaListId: string
     mediaItemOwnerUserId?: string
     withoutLimit?: boolean
+    statuses?: MediaItemStatusNameEnum[]
   } & Omit<GetMediaItemsByListIdQueries, "mediaListId">) => Promise<MediaItemsByListIdResponseType>
 
   getMediaIdentifiersByListId: (args: {
