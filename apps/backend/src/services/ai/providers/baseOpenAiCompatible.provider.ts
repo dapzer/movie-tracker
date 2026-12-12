@@ -25,6 +25,15 @@ const openAiChatCompletionResponseSchema = z.object({
   error: z.object({
     message: z.string().optional(),
   }).optional(),
+  usage: z.object({
+    prompt_tokens: z.number().optional(),
+    completion_tokens: z.number().optional(),
+    total_tokens: z.number().optional(),
+    prompt_cache_hit_tokens: z.number().optional(),
+    prompt_tokens_details: z.object({
+      cached_tokens: z.number().optional(),
+    }).optional(),
+  }).optional(),
 })
 
 export interface BaseOpenAiCompatibleProviderConfig {
@@ -178,6 +187,18 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
           upstreamMessage: parsedResponse.data.error.message,
         },
       })
+    }
+
+    if (parsedResponse.data.usage) {
+      const usage = parsedResponse.data.usage
+      const cachedTokens = usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens
+      this.logger.debug({
+        provider: this.name,
+        schemaName: args.schemaName,
+        promptTokens: usage.prompt_tokens,
+        cachedTokens,
+        completionTokens: usage.completion_tokens,
+      }, "AI provider usage")
     }
 
     const choice = parsedResponse.data.choices?.[0]

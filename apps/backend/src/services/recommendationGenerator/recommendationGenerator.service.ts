@@ -7,12 +7,17 @@ import {
 import { Injectable, Logger } from "@nestjs/common"
 import { AiService } from "@/services/ai/ai.service"
 import {
+  AcceptRecommendationCandidatesFn,
+  GenerateRecommendationsArgsDto,
+} from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
+import {
   createRecommendationBatchSchema,
   recommendationTasteSummarySchema,
 } from "@/services/recommendationGenerator/recommendation.schemas"
 import {
   buildRecommendationChunkPrompt,
   buildRecommendationUserPrompt,
+  COMPACT_ITEMS_HEADER,
   RECOMMENDATION_CHUNK_SYSTEM_PROMPT,
   RECOMMENDATION_SYSTEM_PROMPT,
   RecommendationTasteContext,
@@ -23,38 +28,101 @@ import {
   RecommendationGenerationError,
   RecommendationInvalidCountError,
 } from "@/shared/errors/recommendation"
-import { convertArrayToChunks } from "@/shared/utils/convertArrayToChunks"
 import { mapTasksWithConcurrency } from "@/shared/utils/mapTasksWithConcurrency"
 import { normalizeRecommendationTitle } from "@/shared/utils/normalizeRecommendationTitle"
 
-export const DIRECT_GENERATION_MAX_ITEMS = 40
+export const DIRECT_PROMPT_MAX_TOKENS = 24_000
+const TASTE_CHUNK_MAX_TOKENS = 18_000
+const CHARS_PER_TOKEN_ESTIMATE = 3.5
 const CHUNK_SUMMARY_ATTEMPTS = 2
 const TOP_UP_ATTEMPTS = 4
-const TASTE_CHUNK_SIZE = 100
 const TASTE_CHUNK_CONCURRENCY = 10
-
-export interface CandidateAcceptanceResult<T> {
-  accepted: T[]
-  rejected: RecommendationItemType[]
-}
-
-export type AcceptRecommendationCandidatesFn<T> = (args: {
-  candidates: RecommendationItemType[]
-  neededCount: number
-}) => Promise<CandidateAcceptanceResult<T>>
-
-export interface GenerateRecommendationsArgs<T = RecommendationItemType> {
-  items: RecommendationInputItemType[]
-  count: number
-  previousRecommendations?: RecommendationItemType[]
-  acceptCandidates?: AcceptRecommendationCandidatesFn<T>
-}
 
 @Injectable()
 export class RecommendationGeneratorService {
   private readonly logger = new Logger(RecommendationGeneratorService.name)
 
   constructor(private readonly aiService: AiService) {}
+
+  private sanitizeTableCell(value?: string): string {
+    if (!value) {
+      return ""
+    }
+
+    return value
+      .replace(/\|/g, "/")
+      .replace(/\s+/g, " ")
+      .trim()
+  }
+
+  private formatCompactInputItem(item: RecommendationInputItemType): string {
+    const mediaType = item.mediaType === MediaTypeEnum.MOVIE ? "movie" : "tv"
+    const title = this.sanitizeTableCell(item.title)
+    const originalTitle = item.originalTitle && item.originalTitle !== item.title
+      ? this.sanitizeTableCell(item.originalTitle)
+      : ""
+    const releaseYear = item.releaseYear !== undefined ? String(item.releaseYear) : ""
+    const rating = item.rating !== undefined ? String(item.rating) : ""
+    const review = this.sanitizeTableCell(item.review)
+    const note = this.sanitizeTableCell(item.note)
+
+    return `${mediaType}|${title}|${originalTitle}|${releaseYear}|${rating}|${review}|${note}`
+  }
+
+  private formatCompactInputItems(items: RecommendationInputItemType[]): string {
+    return [
+      COMPACT_ITEMS_HEADER,
+      ...items.map(item => this.formatCompactInputItem(item)),
+    ].join("\n")
+  }
+
+  private formatExcludedRecommendations(items: RecommendationItemType[]): string {
+    if (!items.length) {
+      return "none"
+    }
+
+    return items
+      .map(item => `${item.mediaType}|${this.sanitizeTableCell(item.title)}|${item.releaseYear}`)
+      .join("\n")
+  }
+
+  private estimatePromptTokens(text: string): number {
+    return Math.ceil(text.length / CHARS_PER_TOKEN_ESTIMATE)
+  }
+
+  private splitItemsByTokenBudget(
+    items: RecommendationInputItemType[],
+    maxTokensPerChunk = TASTE_CHUNK_MAX_TOKENS,
+  ): RecommendationInputItemType[][] {
+    if (!items.length) {
+      return []
+    }
+
+    const headerTokens = this.estimatePromptTokens(`${COMPACT_ITEMS_HEADER}\n`)
+    const chunks: RecommendationInputItemType[][] = []
+    let currentChunk: RecommendationInputItemType[] = []
+    let currentTokens = headerTokens
+
+    for (const item of items) {
+      const itemTokens = this.estimatePromptTokens(`${this.formatCompactInputItem(item)}\n`)
+
+      if (currentChunk.length > 0 && currentTokens + itemTokens > maxTokensPerChunk) {
+        chunks.push(currentChunk)
+        currentChunk = [item]
+        currentTokens = headerTokens + itemTokens
+        continue
+      }
+
+      currentChunk.push(item)
+      currentTokens += itemTokens
+    }
+
+    if (currentChunk.length > 0) {
+      chunks.push(currentChunk)
+    }
+
+    return chunks
+  }
 
   private getMediaTitleKey(args: { mediaType: MediaTypeEnum, title: string }): string {
     return `${args.mediaType}:${normalizeRecommendationTitle(args.title)}`
@@ -145,6 +213,7 @@ export class RecommendationGeneratorService {
   }): Promise<string> {
     let lastError: unknown
     let validationFeedback: string | undefined
+    const serializedItems = this.formatCompactInputItems(args.items)
 
     for (let attempt = 0; attempt < CHUNK_SUMMARY_ATTEMPTS; attempt++) {
       const maxTokens = 4000 * (attempt + 1)
@@ -153,7 +222,7 @@ export class RecommendationGeneratorService {
         const response = await this.aiService.generateStructured({
           systemPrompt: RECOMMENDATION_CHUNK_SYSTEM_PROMPT,
           userPrompt: buildRecommendationChunkPrompt({
-            items: args.items,
+            serializedItems,
             chunkIndex: args.chunkIndex,
             chunksCount: args.chunksCount,
             validationFeedback,
@@ -198,12 +267,21 @@ export class RecommendationGeneratorService {
     items: RecommendationInputItemType[],
     cacheKey: string,
   ): Promise<RecommendationTasteContext> {
-    if (items.length <= DIRECT_GENERATION_MAX_ITEMS) {
-      return { mode: "direct", items }
+    const serializedItems = this.formatCompactInputItems(items)
+    const estimatedTokens = this.estimatePromptTokens(serializedItems)
+
+    if (estimatedTokens <= DIRECT_PROMPT_MAX_TOKENS) {
+      return { mode: "direct", serializedItems }
     }
 
-    const chunks = convertArrayToChunks(items, TASTE_CHUNK_SIZE)
+    const chunks = this.splitItemsByTokenBudget(items, TASTE_CHUNK_MAX_TOKENS)
     const chunksCount = chunks.length
+
+    this.logger.debug({
+      itemsCount: items.length,
+      estimatedTokens,
+      chunksCount,
+    }, "Input list exceeded direct prompt token budget, falling back to chunked taste summaries")
 
     const tasteSummaries = await mapTasksWithConcurrency({
       items: chunks.map((chunk, chunkIndex) => ({ chunk, chunkIndex })),
@@ -219,7 +297,7 @@ export class RecommendationGeneratorService {
     return { mode: "summaries", tasteSummaries }
   }
 
-  async generate<T = RecommendationItemType>(args: GenerateRecommendationsArgs<T>): Promise<T[]> {
+  async generate<T = RecommendationItemType>(args: GenerateRecommendationsArgsDto<T>): Promise<T[]> {
     if (!args.items.length) {
       throw new RecommendationEmptyItemsError()
     }
@@ -228,7 +306,7 @@ export class RecommendationGeneratorService {
       throw new RecommendationInvalidCountError({ count: args.count })
     }
 
-    const cacheKey = randomUUID()
+    const cacheKey = args.cacheKey ?? randomUUID()
     const sourceTitleKeys = this.buildSourceTitleKeys(args.items)
     const excludedByIdentity = new Map<string, RecommendationItemType>()
     this.addToExclusionMap(excludedByIdentity, args.previousRecommendations ?? [])
@@ -249,7 +327,7 @@ export class RecommendationGeneratorService {
       const candidateCount = this.getCandidateCount(missingCount, tokenLimitRetry)
       const maxTokens = this.getMaxTokens(candidateCount, tokenLimitRetry)
       const responseSchema = createRecommendationBatchSchema(1, candidateCount)
-      const excludedRecommendations = Array.from(excludedByIdentity.values())
+      const excludedRecommendations = this.formatExcludedRecommendations(Array.from(excludedByIdentity.values()))
 
       let batch: { recommendations: RecommendationItemType[] }
       try {
@@ -258,7 +336,7 @@ export class RecommendationGeneratorService {
           userPrompt: buildRecommendationUserPrompt({
             tasteContext,
             count: candidateCount,
-            previousRecommendations: excludedRecommendations,
+            excludedRecommendations,
             validationFeedback,
           }),
           schemaName: "media_recommendations",

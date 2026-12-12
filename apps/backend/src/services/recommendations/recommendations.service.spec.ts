@@ -4,10 +4,8 @@ import { describe, it } from "node:test"
 import { MediaDetailsType, MediaTypeEnum, RecommendationItemType } from "@movie-tracker/types"
 import { LockAcquisitionError } from "redlock-universal"
 import { RecommendationRepositoryInterface } from "@/repositories/recommendation/RecommendationRepositoryInterface"
-import {
-  GenerateRecommendationsArgs,
-  RecommendationGeneratorService,
-} from "@/services/recommendationGenerator/recommendationGenerator.service"
+import { GenerateRecommendationsArgsDto } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
+import { RecommendationGeneratorService } from "@/services/recommendationGenerator/recommendationGenerator.service"
 import {
   RECOMMENDATIONS_RATE_LIMIT,
   RECOMMENDATIONS_RATE_LIMIT_TTL,
@@ -85,10 +83,10 @@ function createHarness(options: {
   }
 
   const defaultCandidates = options.candidates ?? [makeRecommendation()]
-  let lastGeneratorArgs: GenerateRecommendationsArgs<unknown> | undefined
+  let lastGeneratorArgs: GenerateRecommendationsArgsDto<unknown> | undefined
   const generator = {
-    generate: async <T>(args: GenerateRecommendationsArgs<T>) => {
-      lastGeneratorArgs = args as GenerateRecommendationsArgs<unknown>
+    generate: async <T>(args: GenerateRecommendationsArgsDto<T>) => {
+      lastGeneratorArgs = args as GenerateRecommendationsArgsDto<unknown>
       if (args.acceptCandidates) {
         const result = await args.acceptCandidates({
           candidates: defaultCandidates,
@@ -377,6 +375,7 @@ describe("RecommendationsService", () => {
     const result = await service.refresh({ sessionId, userId, items: baseItems, count: 1 })
 
     assert.equal(result.sessionId, sessionId)
+    assert.equal(getLastGeneratorArgs()?.cacheKey, sessionId)
     assert.deepEqual(getLastGeneratorArgs()?.previousRecommendations, [previousRecommendation])
     assert.deepEqual(result.recommendations.map(item => item.mediaDetails?.mediaId), [999])
     assert.equal(repositoryCalls.addRecommendations, 1)

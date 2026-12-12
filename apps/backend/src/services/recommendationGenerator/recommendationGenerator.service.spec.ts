@@ -6,7 +6,7 @@ import { z } from "zod"
 import { AiService } from "@/services/ai/ai.service"
 import { AiStructuredGenerationArgs } from "@/services/ai/aiProvider.interface"
 import {
-  DIRECT_GENERATION_MAX_ITEMS,
+  DIRECT_PROMPT_MAX_TOKENS,
   RecommendationGeneratorService,
 } from "@/services/recommendationGenerator/recommendationGenerator.service"
 import { AiProviderInvalidResponseError, AiProviderTokenLimitError } from "@/shared/errors/ai"
@@ -23,7 +23,7 @@ const sourceItems: RecommendationInputItemType[] = [
     releaseYear: 1999,
     mediaType: MediaTypeEnum.MOVIE,
     rating: 9,
-    review: "Great atmosphere and memorable ending.",
+    review: "Great atmosphere | memorable ending.",
     note: "I want something unconventional.",
   },
   {
@@ -75,8 +75,19 @@ function createAiService(
   } as unknown as AiService
 }
 
+function createOversizedItems(itemCount = 12): RecommendationInputItemType[] {
+  const longReview = "Detailed critique of pacing, cinematography, and themes. ".repeat(160)
+  return Array.from({ length: itemCount }, (_, index) => ({
+    title: `Verbose Movie ${index}`,
+    releaseYear: 2000 + index,
+    mediaType: MediaTypeEnum.MOVIE,
+    rating: 9,
+    review: longReview,
+  }))
+}
+
 describe("RecommendationGeneratorService", () => {
-  it("uses single-phase direct generation for small lists without an extra summary call", async () => {
+  it("uses compact single-phase direct generation with static prefix before dynamic instructions", async () => {
     const calls: AiStructuredGenerationArgs[] = []
     const expected = [
       recommendation(),
@@ -92,17 +103,32 @@ describe("RecommendationGeneratorService", () => {
     ]
     const service = new RecommendationGeneratorService(createAiService([{ recommendations: expected }], calls))
 
-    const result = await service.generate({ items: sourceItems, count: 2, previousRecommendations })
+    const result = await service.generate({
+      items: sourceItems,
+      count: 2,
+      previousRecommendations,
+      cacheKey: "session-cache-key",
+    })
 
     assert.deepEqual(result, expected)
     assert.equal(calls.length, 1)
     assert.equal(calls[0].schemaName, "media_recommendations")
+    assert.equal(calls[0].cacheKey, "session-cache-key")
     assert.equal(calls[0].disableReasoning, true)
     assert.equal(calls[0].retryCount, 1)
-    assert.match(calls[0].userPrompt, /Source media items \(JSON data\):/)
-    assert.match(calls[0].userPrompt, /Great atmosphere and memorable ending/)
-    assert.match(calls[0].userPrompt, /"rating":9/)
-    assert.match(calls[0].userPrompt, /Previous recommendations to exclude/)
+
+    const prompt = calls[0].userPrompt
+    assert.match(prompt, /type\|title\|orig\|year\|rating\|review\|note/)
+    assert.match(prompt, /movie\|Fight Club\|\|1999\|9\|Great atmosphere \/ memorable ending\.\|I want something unconventional\./)
+    assert.match(prompt, /movie\|Amélie\|Le Fabuleux Destin d'Amélie Poulain\|2001\|8\|\|/)
+    assert.match(prompt, /movie\|Se7en\|1995/)
+
+    const sourceListIndex = prompt.indexOf("movie|Fight Club")
+    const dynamicSeparatorIndex = prompt.indexOf("\n---\n")
+    const countInstructionIndex = prompt.indexOf("Generate exactly 5 new recommendations")
+    assert.ok(sourceListIndex > 0 && sourceListIndex < dynamicSeparatorIndex)
+    assert.ok(dynamicSeparatorIndex < countInstructionIndex)
+
     const jsonSchema = z.toJSONSchema(calls[0].schema) as unknown as {
       properties: {
         recommendations: {
@@ -173,7 +199,7 @@ describe("RecommendationGeneratorService", () => {
     assert.deepEqual(result, expected)
   })
 
-  it("uses chunked taste summarization when items exceed DIRECT_GENERATION_MAX_ITEMS", async () => {
+  it("handles 205 standard items in a single direct request without chunked summarization", async () => {
     const items: RecommendationInputItemType[] = Array.from({ length: 205 }, (_, index) => ({
       title: `Item ${index}`,
       releaseYear: 2000,
@@ -187,30 +213,34 @@ describe("RecommendationGeneratorService", () => {
     const result = await service.generate({ items, count: 1 })
 
     assert.deepEqual(result, [expected])
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].schemaName, "media_recommendations")
+    assert.match(calls[0].userPrompt, /movie\|Item 204\|\|2000\|10\|\|/)
+  })
+
+  it("falls back to token-budget chunked taste summarization when serialized items exceed DIRECT_PROMPT_MAX_TOKENS", async () => {
+    const oversizedItems = createOversizedItems(12)
+    assert.ok(oversizedItems.map(item => item.review ?? "").join("").length / 3.5 > DIRECT_PROMPT_MAX_TOKENS)
+
+    const calls: AiStructuredGenerationArgs[] = []
+    const expected = recommendation({ title: "New recommendation" })
+    const service = new RecommendationGeneratorService(createAiService([{ recommendations: [expected] }], calls))
+
+    const result = await service.generate({ items: oversizedItems, count: 1 })
+
+    assert.deepEqual(result, [expected])
     const summaryCalls = calls.filter(call => call.schemaName === "media_taste_summary")
     const generationCalls = calls.filter(call => call.schemaName === "media_recommendations")
-    assert.equal(summaryCalls.length, 3)
+    assert.ok(summaryCalls.length >= 2)
     assert.equal(generationCalls.length, 1)
     assert.equal(summaryCalls[0].cacheKey, generationCalls[0].cacheKey)
-    const chunkItems = summaryCalls.map(call => JSON.parse(
-      call.userPrompt.split("Complete chunk items (JSON data):\n")[1],
-    ) as RecommendationInputItemType[])
-    assert.deepEqual(chunkItems.map(chunk => chunk.length).sort((a, b) => a - b), [5, 100, 100])
-    assert.deepEqual(
-      chunkItems.flatMap(chunk => chunk.map(item => item.title)).sort(),
-      items.map(item => item.title).sort(),
-    )
+    for (const item of oversizedItems) {
+      assert.ok(summaryCalls.some(call => call.userPrompt.includes(`movie|${item.title}|`)))
+    }
   })
 
   it("retries chunk summarization with doubled maxTokens on token limit error", async () => {
-    const largeItems: RecommendationInputItemType[] = Array.from(
-      { length: DIRECT_GENERATION_MAX_ITEMS + 5 },
-      (_, index) => ({
-        title: `Item ${index}`,
-        releaseYear: 2000,
-        mediaType: MediaTypeEnum.MOVIE,
-      }),
-    )
+    const oversizedItems = createOversizedItems(12)
     const calls: AiStructuredGenerationArgs[] = []
     const expected = [recommendation()]
     const service = new RecommendationGeneratorService(
@@ -220,12 +250,11 @@ describe("RecommendationGeneratorService", () => {
       ]),
     )
 
-    const result = await service.generate({ items: largeItems, count: 1 })
+    const result = await service.generate({ items: oversizedItems, count: 1 })
 
     assert.deepEqual(result, expected)
     const summaryCalls = calls.filter(call => call.schemaName === "media_taste_summary")
-    assert.deepEqual(summaryCalls.map(call => call.maxTokens), [4000, 8000])
-    assert.match(summaryCalls[1].userPrompt, /token budget/)
+    assert.ok(summaryCalls.some(call => call.maxTokens === 8000 && /token budget/.test(call.userPrompt)))
   })
 
   it("doubles maxTokens on token limit error and preserves AiProviderTokenLimitError when retries are exhausted", async () => {
@@ -246,7 +275,7 @@ describe("RecommendationGeneratorService", () => {
     assert.ok((calls[1].maxTokens ?? 0) > (calls[0].maxTokens ?? 0))
   })
 
-  it("passes full candidate pool to acceptCandidates and requests top-up only when pool falls short", async () => {
+  it("keeps an identical static prefix across top-up attempts and excludes rejected candidates", async () => {
     const calls: AiStructuredGenerationArgs[] = []
     const first = recommendation({ title: "First", releaseYear: 2001 })
     const missingInTmdb = recommendation({ title: "Hallucinated Movie", releaseYear: 2025 })
@@ -269,9 +298,13 @@ describe("RecommendationGeneratorService", () => {
 
     assert.deepEqual(result, [first, backup, topUp])
     assert.equal(calls.length, 2)
-    assert.match(calls[1].userPrompt, /"title":"Hallucinated Movie"/)
-    assert.match(calls[1].userPrompt, /"title":"First"/)
-    assert.match(calls[1].userPrompt, /"title":"Backup"/)
+    assert.equal(
+      calls[0].userPrompt.split("\n---\n")[0],
+      calls[1].userPrompt.split("\n---\n")[0],
+    )
+    assert.match(calls[1].userPrompt, /movie\|Hallucinated Movie\|2025/)
+    assert.match(calls[1].userPrompt, /movie\|First\|2001/)
+    assert.match(calls[1].userPrompt, /movie\|Backup\|2002/)
   })
 
   it("deduplicates excluded recommendations across repeated top-up attempts", async () => {
@@ -291,9 +324,9 @@ describe("RecommendationGeneratorService", () => {
     })
 
     assert.deepEqual(result, [valid])
-    const excludedJson = calls[2].userPrompt.split("Previous recommendations to exclude (JSON data):\n")[1]
-    const excluded = JSON.parse(excludedJson) as Array<{ title: string }>
-    assert.equal(excluded.filter(item => item.title === "Duplicate").length, 1)
+    const excludedBlock = calls[2].userPrompt.split("Previous recommendations to exclude (type|title|year):\n")[1]
+    const excludedLines = excludedBlock.split("\n").filter(Boolean)
+    assert.equal(excludedLines.filter(line => line === "movie|Duplicate|2000").length, 1)
   })
 
   it("throws RecommendationGenerationError after exhausting top-up attempts", async () => {

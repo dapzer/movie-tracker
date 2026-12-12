@@ -17,10 +17,8 @@ import {
 } from "@/repositories/recommendation/RecommendationRepositoryInterface"
 import { DrizzleService } from "@/services/drizzle/drizzle.service"
 import { MediaDetailsService } from "@/services/mediaDetails/mediaDetails.service"
-import {
-  AcceptRecommendationCandidatesFn,
-  RecommendationGeneratorService,
-} from "@/services/recommendationGenerator/recommendationGenerator.service"
+import { AcceptRecommendationCandidatesFn } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
+import { RecommendationGeneratorService } from "@/services/recommendationGenerator/recommendationGenerator.service"
 import {
   RECOMMENDATION_LIMIT_SCOPES,
   RecommendationLimitScope,
@@ -470,6 +468,7 @@ export class RecommendationsService {
         items: args.items,
         count: args.count,
         previousRecommendations,
+        cacheKey: args.sessionId,
         acceptCandidates: this.createAcceptCandidatesHandler(excludedMediaKeys),
       })
 
