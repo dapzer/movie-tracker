@@ -227,7 +227,10 @@ export class MediaListsService {
       throw new MediaListMissingDetailsForRecommendationsError({ mediaListId: args.mediaListId })
     }
 
-    const excludeMediaKeys = Array.from(new Set(sourceIdentifiers.map(getMediaKey)))
+    const excludeMediaItems = sourceIdentifiers.map(item => ({
+      mediaId: item.mediaId,
+      mediaType: item.mediaType,
+    }))
 
     if (args.sessionId) {
       return this.recommendationsService.refresh({
@@ -236,7 +239,7 @@ export class MediaListsService {
         items,
         count: args.count,
         scope: "media-list",
-        excludeMediaKeys,
+        excludeMediaItems,
       })
     }
 
@@ -245,7 +248,7 @@ export class MediaListsService {
       items,
       count: args.count,
       scope: "media-list",
-      excludeMediaKeys,
+      excludeMediaItems,
     })
   }
 

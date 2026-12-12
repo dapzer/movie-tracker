@@ -71,7 +71,7 @@ export class RecommendationGeneratorService {
   private formatExcludedRecommendations(items: Iterable<RecommendationItemType>): string {
     const lines = Array.from(
       items,
-      item => `${item.mediaType}|${this.sanitizeTableCell(item.title)}|${item.releaseYear}`,
+      item => `${item.mediaType}|${this.sanitizeTableCell(item.title)}|${item.releaseYear > 0 ? item.releaseYear : ""}`,
     )
 
     return lines.length ? lines.join("\n") : "none"

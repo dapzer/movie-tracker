@@ -1,5 +1,5 @@
 import { mediaDetails, mediaRecommendations, recommendationSessions } from "@movie-tracker/database"
-import { and, asc, eq, inArray } from "@movie-tracker/database/drizzle"
+import { and, asc, eq } from "@movie-tracker/database/drizzle"
 import {
   MediaDetailsType,
   MediaTypeEnum,
@@ -65,25 +65,13 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     }
   }
 
-  private async getRecommendationsByIds(ids: string[]): Promise<StoredRecommendationType[]> {
-    if (!ids.length) {
-      return []
-    }
-
-    const rows = await this.drizzle.client
-      .select({ recommendation: mediaRecommendations, mediaDetails })
-      .from(mediaRecommendations)
-      .innerJoin(mediaDetails, eq(mediaDetails.id, mediaRecommendations.mediaDetailsId))
-      .where(inArray(mediaRecommendations.id, ids))
-      .orderBy(asc(mediaRecommendations.createdAt), asc(mediaRecommendations.id))
-
-    return rows.map(row => this.convertRecommendationToInterface(row))
-  }
-
   async createSession(args: Parameters<RecommendationRepositoryInterface["createSession"]>[0]) {
     const [session] = await this.drizzle.client
       .insert(recommendationSessions)
-      .values({ userId: args.userId })
+      .values({
+        ...(args.id ? { id: args.id } : {}),
+        userId: args.userId,
+      })
       .returning()
 
     return this.convertSessionToInterface(session)
@@ -113,13 +101,13 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     return rows.map(row => this.convertRecommendationToInterface(row))
   }
 
-  async addRecommendations(args: Parameters<RecommendationRepositoryInterface["addRecommendations"]>[0]) {
+  async addRecommendations(args: Parameters<RecommendationRepositoryInterface["addRecommendations"]>[0]): Promise<void> {
     if (!args.recommendations.length) {
-      return []
+      return
     }
 
-    return this.drizzle.runInTransaction(async () => {
-      const rows = await this.drizzle.client
+    await this.drizzle.runInTransaction(async () => {
+      await this.drizzle.client
         .insert(mediaRecommendations)
         .values(args.recommendations.map((recommendation) => {
           if (!recommendation.mediaDetails) {
@@ -134,14 +122,11 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
             reason: recommendation.reason,
           }
         }))
-        .returning({ id: mediaRecommendations.id })
 
       await this.drizzle.client
         .update(recommendationSessions)
         .set({ updatedAt: new Date() })
         .where(eq(recommendationSessions.id, args.sessionId))
-
-      return this.getRecommendationsByIds(rows.map(row => row.id))
     })
   }
 }

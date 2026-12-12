@@ -78,7 +78,11 @@ function createHarness(options: { empty?: boolean, ownerId?: string } = {}) {
 
   const calls: Array<{
     type: string
-    args: { items: RecommendationInputItemType[], scope?: string, excludeMediaKeys?: Iterable<string> }
+    args: {
+      items: RecommendationInputItemType[]
+      scope?: string
+      excludeMediaItems?: Array<{ mediaId: number, mediaType: MediaTypeEnum }>
+    }
   }> = []
   const limitCalls: Array<{ userId: string, scope: string }> = []
   const recommendationsService = {
@@ -153,7 +157,10 @@ describe("MediaListsService recommendations", () => {
     assert.equal(getIdentifiersCallsCount(), 0)
     assert.equal(calls[0]?.type, "create")
     assert.equal(calls[0]?.args.scope, "media-list")
-    assert.deepEqual(Array.from(calls[0]?.args.excludeMediaKeys ?? []), ["movie:1", "tv:1"])
+    assert.deepEqual(calls[0]?.args.excludeMediaItems, [
+      { mediaId: 1, mediaType: MediaTypeEnum.MOVIE },
+      { mediaId: 1, mediaType: MediaTypeEnum.TV },
+    ])
     assert.deepEqual(calls[0]?.args.items, [
       {
         title: "Fight Club",
@@ -186,7 +193,7 @@ describe("MediaListsService recommendations", () => {
     assert.equal(calls[0]?.args.items.length, 2)
   })
 
-  it("passes status, media type, and genre filters to SQL selection and still excludes full list mediaKeys", async () => {
+  it("passes status, media type, and genre filters to SQL selection and still excludes full list media items", async () => {
     const { service, calls, getByListIdCalls, getIdentifiersCallsCount, trackingQueryItemIds } = createHarness()
 
     await service.generateRecommendations({
@@ -209,7 +216,10 @@ describe("MediaListsService recommendations", () => {
     })
     assert.deepEqual(trackingQueryItemIds, [["movie-item"]])
     assert.deepEqual(calls[0]?.args.items.map(item => item.title), ["Fight Club"])
-    assert.deepEqual(Array.from(calls[0]?.args.excludeMediaKeys ?? []), ["movie:1", "tv:1"])
+    assert.deepEqual(calls[0]?.args.excludeMediaItems, [
+      { mediaId: 1, mediaType: MediaTypeEnum.MOVIE },
+      { mediaId: 1, mediaType: MediaTypeEnum.TV },
+    ])
   })
 
   it("treats empty source filters as no restriction", async () => {

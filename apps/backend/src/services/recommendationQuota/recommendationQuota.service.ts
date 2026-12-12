@@ -54,8 +54,7 @@ export class RecommendationQuotaService {
   ) {}
 
   private buildQuotaKey(args: RecommendationQuotaKeyArgs): string {
-    const keyPrefix = this.throttlerStorage.redis.options.keyPrefix ?? ""
-    return `${keyPrefix}recommendations:limit:${args.scope}:${args.userId}`
+    return `recommendations:limit:${args.scope}:${args.userId}`
   }
 
   private async resolvePolicy(args: RecommendationQuotaKeyArgs): Promise<RecommendationQuotaPolicy> {

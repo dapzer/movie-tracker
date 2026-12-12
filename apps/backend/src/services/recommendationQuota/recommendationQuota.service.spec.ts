@@ -133,11 +133,11 @@ describe("RecommendationQuotaService", () => {
     assert.equal(executed, false)
   })
 
-  it("reads quota hits and TTL for userId + scope without consuming quota", async () => {
+  it("reads quota hits and TTL for userId + scope without consuming quota or duplicating Redis keyPrefix", async () => {
     const { service, redisCalls } = createHarness({
       redisKeyPrefix: "test:",
       initialQuota: {
-        [`test:recommendations:limit:media-list:${userId}`]: { hits: 3, ttl: 300_000 },
+        [`recommendations:limit:media-list:${userId}`]: { hits: 3, ttl: 300_000 },
       },
     })
     const earliestReset = Date.now() + 300_000
@@ -149,7 +149,7 @@ describe("RecommendationQuotaService", () => {
     assert.ok(Date.parse(result.resetAt) >= earliestReset)
     assert.ok(Date.parse(result.resetAt) <= Date.now() + 300_000)
     assert.deepEqual(redisCalls.map(call => call.command), ["GET", "PTTL"])
-    assert.equal(redisCalls[0]?.args[0], `test:recommendations:limit:media-list:${userId}`)
+    assert.equal(redisCalls[0]?.args[0], `recommendations:limit:media-list:${userId}`)
   })
 
   it("isolates quotas across different scopes", async () => {

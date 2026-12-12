@@ -2,12 +2,13 @@ import { MediaTypeEnum } from "@movie-tracker/types"
 import { createZodDto } from "nestjs-zod"
 import { z } from "zod"
 import { MediaDetailsDto } from "@/services/mediaDetails/dto/mediaDetails.dto"
+import { recommendationItemSchema } from "@/services/recommendationGenerator/recommendation.schemas"
 
-const recommendationItemDtoSchema = z.object({
-  mediaType: z.enum([MediaTypeEnum.MOVIE, MediaTypeEnum.TV]).meta({ example: MediaTypeEnum.MOVIE }),
-  title: z.string().trim().min(1).max(300).meta({ example: "Oldboy" }),
-  releaseYear: z.number().int().min(1874).max(2200).meta({ example: 2003 }),
-  reason: z.string().trim().min(1).max(1000).meta({
+const recommendationItemDtoSchema = recommendationItemSchema.extend({
+  mediaType: recommendationItemSchema.shape.mediaType.meta({ example: MediaTypeEnum.MOVIE }),
+  title: recommendationItemSchema.shape.title.meta({ example: "Oldboy" }),
+  releaseYear: recommendationItemSchema.shape.releaseYear.meta({ example: 2003 }),
+  reason: recommendationItemSchema.shape.reason.meta({
     example: "Recommended for its intense atmosphere and unconventional revenge story.",
   }),
   mediaDetails: MediaDetailsDto.schema,

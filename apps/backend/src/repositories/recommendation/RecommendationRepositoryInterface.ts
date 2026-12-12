@@ -7,7 +7,7 @@ import {
 export const RecommendationRepositorySymbol = Symbol("RecommendationRepository")
 
 export interface RecommendationRepositoryInterface {
-  createSession: (args: { userId: string }) => Promise<RecommendationSessionType>
+  createSession: (args: { id?: string, userId: string }) => Promise<RecommendationSessionType>
 
   getSessionByIdAndUserId: (args: {
     sessionId: string
@@ -19,5 +19,5 @@ export interface RecommendationRepositoryInterface {
   addRecommendations: (args: {
     sessionId: string
     recommendations: RecommendationItemType[]
-  }) => Promise<StoredRecommendationType[]>
+  }) => Promise<void>
 }

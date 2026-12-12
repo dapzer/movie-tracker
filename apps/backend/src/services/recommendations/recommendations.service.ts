@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import {
   MediaDetailsType,
   MediaTypeEnum,
@@ -59,6 +60,12 @@ export class RecommendationsService {
 
   private getCanonicalMediaKey(args: { mediaType: MediaTypeEnum, mediaId: number }): string {
     return `${args.mediaType}:${args.mediaId}`
+  }
+
+  private buildExcludedMediaKeys(
+    items: Array<{ mediaType: MediaTypeEnum, mediaId: number }>,
+  ): Set<string> {
+    return new Set(items.map(item => this.getCanonicalMediaKey(item)))
   }
 
   private isLockAcquisitionError(error: unknown): boolean {
@@ -244,15 +251,20 @@ export class RecommendationsService {
     const scope = args.scope ?? "default"
 
     return this.recommendationQuotaService.withQuota({ userId: args.userId, scope }, async () => {
-      const excludedMediaKeys = new Set(args.excludeMediaKeys ?? [])
+      const sessionId = randomUUID()
+      const excludedMediaKeys = this.buildExcludedMediaKeys(args.excludeMediaItems ?? [])
       const recommendations = await this.recommendationGeneratorService.generate({
         items: args.items,
         count: args.count,
+        cacheKey: sessionId,
         acceptCandidates: this.createAcceptCandidatesHandler(excludedMediaKeys),
       })
 
       const session = await this.drizzleService.runInTransaction(async () => {
-        const createdSession = await this.recommendationRepository.createSession({ userId: args.userId })
+        const createdSession = await this.recommendationRepository.createSession({
+          id: sessionId,
+          userId: args.userId,
+        })
         await this.recommendationRepository.addRecommendations({
           sessionId: createdSession.id,
           recommendations,
@@ -303,13 +315,10 @@ export class RecommendationsService {
 
     return this.recommendationQuotaService.withQuota({ userId: args.userId, scope }, async () => {
       const previousRecommendations = await this.recommendationRepository.getRecommendationsBySessionId(args.sessionId)
-      const excludedMediaKeys = new Set(args.excludeMediaKeys ?? [])
-      for (const previous of previousRecommendations) {
-        excludedMediaKeys.add(this.getCanonicalMediaKey({
-          mediaType: previous.mediaType,
-          mediaId: previous.mediaId,
-        }))
-      }
+      const excludedMediaKeys = this.buildExcludedMediaKeys([
+        ...(args.excludeMediaItems ?? []),
+        ...previousRecommendations,
+      ])
 
       const recommendations = await this.recommendationGeneratorService.generate({
         items: args.items,

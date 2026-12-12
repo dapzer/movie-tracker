@@ -2,9 +2,11 @@ import { applyDecorators } from "@nestjs/common"
 import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiSecurity,
@@ -73,6 +75,8 @@ export function GenerateMediaListRecommendationsDocs() {
     ApiBadRequestResponse({ description: "Invalid input or empty media list", type: ErrorResponseDto }),
     ApiUnauthorizedResponse({ description: "Unauthorized", type: ErrorResponseDto }),
     ApiForbiddenResponse({ description: "Not owner of media list", type: ErrorResponseDto }),
+    ApiNotFoundResponse({ description: "Media list or recommendation session not found", type: ErrorResponseDto }),
+    ApiConflictResponse({ description: "Recommendation session is already being refreshed", type: ErrorResponseDto }),
     ApiTooManyRequestsResponse({ description: "Recommendation rate limit exceeded", type: ErrorResponseDto }),
     ApiBadGatewayResponse({ description: "AI provider failed or returned invalid output", type: ErrorResponseDto }),
   )

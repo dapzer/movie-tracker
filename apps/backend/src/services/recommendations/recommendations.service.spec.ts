@@ -54,22 +54,14 @@ function createHarness(options: {
     addRecommendations: 0,
   }
   const repository: RecommendationRepositoryInterface = {
-    createSession: async () => {
+    createSession: async (args) => {
       repositoryCalls.createSession++
-      return { id: sessionId, userId, createdAt: new Date(), updatedAt: new Date() }
+      return { id: args.id ?? sessionId, userId: args.userId, createdAt: new Date(), updatedAt: new Date() }
     },
     getSessionByIdAndUserId: async () => ({ id: sessionId, userId, createdAt: new Date(), updatedAt: new Date() }),
     getRecommendationsBySessionId: async () => [],
-    addRecommendations: async (args) => {
+    addRecommendations: async () => {
       repositoryCalls.addRecommendations++
-      return args.recommendations.map(item => ({
-        ...item,
-        id: "00320f1a-24b6-4e66-98c1-2d590dce9b32",
-        sessionId: args.sessionId,
-        mediaId: item.mediaDetails.mediaId,
-        mediaDetailsId: item.mediaDetails.id,
-        createdAt: new Date(),
-      }))
     },
     ...options.repositoryOverrides,
   }
@@ -165,12 +157,13 @@ function createHarness(options: {
 }
 
 describe("RecommendationsService", () => {
-  it("creates a session, enriches recommendations, wraps in quota, and saves the first batch", async () => {
-    const { service, repositoryCalls, defaultDetails, resolutionCalls, detailsCalls, quotaCalls } = createHarness()
+  it("creates a session, reuses sessionId as cacheKey, enriches recommendations, wraps in quota, and saves the first batch", async () => {
+    const { service, repositoryCalls, defaultDetails, resolutionCalls, detailsCalls, quotaCalls, getLastGeneratorArgs } = createHarness()
 
     const result = await service.create({ userId, items: baseItems, count: 1, scope: "media-list" })
 
-    assert.equal(result.sessionId, sessionId)
+    assert.ok(result.sessionId)
+    assert.equal(getLastGeneratorArgs()?.cacheKey, result.sessionId)
     assert.deepEqual(result.recommendations, [{ ...makeRecommendation(), mediaDetails: defaultDetails }])
     assert.deepEqual(quotaCalls, [{ userId, scope: "media-list" }])
     assert.deepEqual(resolutionCalls, [{ title: "Dark", year: 2017, type: MediaTypeEnum.TV }])
@@ -299,7 +292,7 @@ describe("RecommendationsService", () => {
       userId,
       items: baseItems,
       count: 2,
-      excludeMediaKeys: ["movie:550"],
+      excludeMediaItems: [{ mediaId: 550, mediaType: MediaTypeEnum.MOVIE }],
     })
 
     assert.deepEqual(result.recommendations.map(item => item.mediaDetails?.mediaId), [10, 20])

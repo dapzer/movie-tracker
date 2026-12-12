@@ -39,11 +39,17 @@ const generateRecommendationsSchema = z.object({
   }),
 })
 
+const mediaIdentitySchema = z.object({
+  mediaId: z.number().int(),
+  mediaType: z.enum(MediaTypeEnum),
+})
+
 export const createRecommendationsArgsSchema = z.object({
   userId: z.string().min(1),
   items: z.array(recommendationGeneratorInputItemSchema).min(1),
   count: z.number().int().min(1),
   scope: z.enum(recommendationQuotaScopeValues).optional(),
+  excludeMediaItems: z.array(mediaIdentitySchema).optional(),
 })
 
 export const refreshRecommendationsArgsSchema = createRecommendationsArgsSchema.extend({
@@ -52,10 +58,6 @@ export const refreshRecommendationsArgsSchema = createRecommendationsArgsSchema.
 
 export class GenerateRecommendationsDto extends createZodDto(generateRecommendationsSchema) {}
 
-export type CreateRecommendationsArgsDto = z.infer<typeof createRecommendationsArgsSchema> & {
-  excludeMediaKeys?: Iterable<string>
-}
+export type CreateRecommendationsArgsDto = z.infer<typeof createRecommendationsArgsSchema>
 
-export type RefreshRecommendationsArgsDto = z.infer<typeof refreshRecommendationsArgsSchema> & {
-  excludeMediaKeys?: Iterable<string>
-}
+export type RefreshRecommendationsArgsDto = z.infer<typeof refreshRecommendationsArgsSchema>
