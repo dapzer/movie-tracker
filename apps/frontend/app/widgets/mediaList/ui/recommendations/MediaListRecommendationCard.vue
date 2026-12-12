@@ -53,27 +53,40 @@ const runtime = computed(() => {
 
 <template>
   <article :class="$style.wrapper">
-    <component
-      :is="linkUrl ? NuxtLink : 'div'"
-      :class="$style.imageLink"
-      :to="linkUrl || undefined"
-    >
-      <UiImage
-        :class="$style.poster"
-        :src="getProxiedImageUrl(details?.poster, 360)"
-        :width="146"
-        :height="226"
-        :loading="props.priority ? 'eager' : 'lazy'"
-        :fetchpriority="props.priority ? 'high' : undefined"
-        :alt="`${title} poster`"
-        fallback-src="/defaultMoviePoster.svg"
-      />
-      <UiRating
-        v-if="score"
-        :class="$style.score"
-        :value="score"
-      />
-    </component>
+    <div :class="$style.posterWrapper">
+      <component
+        :is="linkUrl ? NuxtLink : 'div'"
+        :class="$style.imageLink"
+        :to="linkUrl || undefined"
+      >
+        <UiImage
+          :class="$style.poster"
+          :src="getProxiedImageUrl(details?.poster, 360)"
+          :width="146"
+          :height="226"
+          :loading="props.priority ? 'eager' : 'lazy'"
+          :fetchpriority="props.priority ? 'high' : undefined"
+          :alt="`${title} poster`"
+          fallback-src="/defaultMoviePoster.svg"
+        />
+      </component>
+
+      <div
+        v-if="score || mediaId"
+        :class="$style.ratings"
+      >
+        <UiRating
+          v-if="score"
+          :value="score"
+        />
+        <MediaListRecommendationRating
+          v-if="mediaId"
+          :media-id="mediaId"
+          :media-type="props.recommendation.mediaType"
+          :title="title"
+        />
+      </div>
+    </div>
 
     <div :class="$style.content">
       <div :class="$style.details">
@@ -138,9 +151,11 @@ const runtime = computed(() => {
         {{ props.recommendation.reason }}
       </UiTypography>
 
-      <div :class="$style.actions">
+      <div
+        v-if="mediaId"
+        :class="$style.actions"
+      >
         <UiButton
-          v-if="mediaId"
           :class="$style.addButton"
           variant="outlined"
           scheme="secondary"
@@ -153,12 +168,6 @@ const runtime = computed(() => {
           />
           {{ $t("mediaList.addToList") }}
         </UiButton>
-        <MediaListRecommendationRating
-          v-if="mediaId"
-          :media-id="mediaId"
-          :media-type="props.recommendation.mediaType"
-          :title="title"
-        />
       </div>
     </div>
 
@@ -185,7 +194,7 @@ const runtime = computed(() => {
   background: var(--c-card-background);
 }
 
-.imageLink {
+.posterWrapper {
   position: relative;
   flex-shrink: 0;
   width: 146px;
@@ -194,16 +203,25 @@ const runtime = computed(() => {
   border-radius: var(--s-border-radius-small);
 }
 
+.imageLink {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .poster {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.score {
+.ratings {
   position: absolute;
   top: 6px;
   left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .content {
@@ -300,7 +318,7 @@ const runtime = computed(() => {
     }
   }
 
-  .imageLink {
+  .posterWrapper {
     width: 123px;
     height: 190px;
   }
