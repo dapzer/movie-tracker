@@ -23,12 +23,6 @@ export interface AiStructuredGenerationArgs<TSchema extends z.ZodType = z.ZodTyp
   provider?: AiProviderName
 }
 
-export interface AiStructuredClientInterface {
-  generateStructured: <TSchema extends z.ZodType>(
-    args: AiStructuredGenerationArgs<TSchema>,
-  ) => Promise<z.infer<TSchema>>
-}
-
 export interface AiProviderInterface {
   readonly name: AiProviderName
   generateStructured: (args: AiProviderGenerationArgs) => Promise<unknown>

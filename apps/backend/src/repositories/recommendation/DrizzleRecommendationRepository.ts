@@ -10,6 +10,7 @@ import { Injectable } from "@nestjs/common"
 import { RecommendationRepositoryInterface } from "@/repositories/recommendation/RecommendationRepositoryInterface"
 import { DrizzleService } from "@/services/drizzle/drizzle.service"
 import { InternalError } from "@/shared/errors/core"
+import { parseReleaseYear } from "@/shared/utils/parseReleaseYear"
 
 type RecommendationSessionRow = typeof recommendationSessions.$inferSelect
 type MediaRecommendationRow = typeof mediaRecommendations.$inferSelect
@@ -45,15 +46,6 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
     }
   }
 
-  private parseReleaseYear(releaseDate?: string): number {
-    if (!releaseDate) {
-      return 0
-    }
-
-    const parsed = Number(releaseDate.slice(0, 4))
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : 0
-  }
-
   private convertRecommendationToInterface(args: {
     recommendation: MediaRecommendationRow
     mediaDetails: MediaDetailsRow
@@ -66,7 +58,7 @@ export class DrizzleRecommendationRepository implements RecommendationRepository
       mediaDetailsId: args.recommendation.mediaDetailsId,
       mediaType: MediaTypeEnum[args.recommendation.mediaType.toUpperCase() as keyof typeof MediaTypeEnum],
       title: details.en.title || details.ru.title,
-      releaseYear: this.parseReleaseYear(details.releaseDate),
+      releaseYear: parseReleaseYear(details.releaseDate) ?? 0,
       reason: args.recommendation.reason,
       mediaDetails: details,
       createdAt: args.recommendation.createdAt,

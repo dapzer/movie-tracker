@@ -39,16 +39,19 @@ import { UpdateMediaListDto } from "@/services/mediaLists/dto/updateMediaList.dt
 import { NotificationsService } from "@/services/notifications/notifications.service"
 import { RecommendationsService } from "@/services/recommendations/recommendations.service"
 import { TvWatchCyclesService } from "@/services/tvWatchCycles/tvWatchCycles.service"
-import { BadArgumentsError } from "@/shared/errors/core"
 import {
+  MediaListEmptyForRecommendationsError,
   MediaListLimitReachedError,
+  MediaListMissingDetailsForRecommendationsError,
   MediaListNotFoundError,
+  MediaListRecommendationFiltersEmptyError,
   MediaListSelfDislikeError,
   MediaListSelfLikeError,
   MediaListUnauthorizedError,
   SystemMediaListDeletionError,
 } from "@/shared/errors/mediaList"
 import { mapTasksWithConcurrency } from "@/shared/utils/mapTasksWithConcurrency"
+import { parseReleaseYear } from "@/shared/utils/parseReleaseYear"
 import { MediaListLikeDto } from "./dto/mediaListLike.dto"
 
 @Injectable()
@@ -153,13 +156,7 @@ export class MediaListsService {
     count: number
     sessionId?: string
   } & MediaListRecommendationsSourceFiltersType) {
-    const mediaList = await this.mediaListRepository.getById({ id: args.mediaListId })
-    if (!mediaList) {
-      throw new MediaListNotFoundError({ mediaListId: args.mediaListId })
-    }
-    if (mediaList.userId !== args.userId) {
-      throw new MediaListUnauthorizedError({ userId: args.userId, mediaListId: args.mediaListId })
-    }
+    await this.validateIsListOwner(args.mediaListId, args.userId)
 
     const statuses = args.statuses?.length ? args.statuses : undefined
     const mediaTypes = args.mediaTypes?.length ? args.mediaTypes : undefined
@@ -182,12 +179,12 @@ export class MediaListsService {
     const sourceIdentifiers: Array<{ mediaId: number, mediaType: MediaTypeEnum }>
       = allListIdentifiers ?? mediaItems.items
     if (!sourceIdentifiers.length) {
-      throw new BadArgumentsError("Cannot generate recommendations for an empty media list.")
+      throw new MediaListEmptyForRecommendationsError({ mediaListId: args.mediaListId })
     }
 
     const filteredMediaItems = mediaItems.items
     if (!filteredMediaItems.length) {
-      throw new BadArgumentsError("No media list items match the provided recommendation filters.")
+      throw new MediaListRecommendationFiltersEmptyError({ mediaListId: args.mediaListId })
     }
 
     const mediaIds = Array.from(new Set(filteredMediaItems.map(item => item.mediaId)))
@@ -214,12 +211,11 @@ export class MediaListsService {
         return null
       }
 
-      const releaseYear = details.releaseDate ? Number(details.releaseDate.slice(0, 4)) : undefined
       const mediaKey = getMediaKey(item)
       return {
         title,
         originalTitle: details.en.originalTitle || details.ru.originalTitle || undefined,
-        releaseYear: releaseYear && Number.isFinite(releaseYear) ? releaseYear : undefined,
+        releaseYear: parseReleaseYear(details.releaseDate),
         mediaType: item.mediaType,
         rating: ratingByMedia.get(mediaKey),
         review: reviewByMedia.get(mediaKey),
@@ -228,7 +224,7 @@ export class MediaListsService {
     }).filter((item): item is RecommendationInputItemType => item !== null)
 
     if (!items.length) {
-      throw new BadArgumentsError("Cannot generate recommendations without media details.")
+      throw new MediaListMissingDetailsForRecommendationsError({ mediaListId: args.mediaListId })
     }
 
     const excludeMediaKeys = Array.from(new Set(sourceIdentifiers.map(getMediaKey)))

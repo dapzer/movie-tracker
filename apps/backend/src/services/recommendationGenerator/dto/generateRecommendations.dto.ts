@@ -3,7 +3,6 @@ import {
   MEDIA_REVIEW_CONTENT_MAX_LENGTH,
   MediaTypeEnum,
 } from "@movie-tracker/types"
-import { createZodDto } from "nestjs-zod"
 import { z } from "zod"
 import { recommendationItemSchema } from "@/services/recommendationGenerator/recommendation.schemas"
 
@@ -22,14 +21,10 @@ export const acceptRecommendationCandidatesSchema = z.object({
   neededCount: z.number().int().min(1),
 })
 
-export function createCandidateAcceptanceResultSchema<T extends z.ZodType>(acceptedItemSchema: T) {
-  return z.object({
-    accepted: z.array(acceptedItemSchema),
-    rejected: z.array(recommendationItemSchema),
-  })
-}
-
-export const candidateAcceptanceResultSchema = createCandidateAcceptanceResultSchema(recommendationItemSchema)
+export const candidateAcceptanceResultSchema = z.object({
+  accepted: z.array(recommendationItemSchema),
+  rejected: z.array(recommendationItemSchema),
+})
 
 export const generateRecommendationsArgsSchema = z.object({
   items: z.array(recommendationGeneratorInputItemSchema).min(1),
@@ -37,14 +32,6 @@ export const generateRecommendationsArgsSchema = z.object({
   previousRecommendations: z.array(recommendationItemSchema).optional(),
   cacheKey: z.string().min(1).optional(),
 })
-
-export class RecommendationGeneratorInputItemDto extends createZodDto(recommendationGeneratorInputItemSchema) {}
-
-export class AcceptRecommendationCandidatesDto extends createZodDto(acceptRecommendationCandidatesSchema) {}
-
-export class CandidateAcceptanceResultDto extends createZodDto(candidateAcceptanceResultSchema) {}
-
-export class GenerateRecommendationsInputDto extends createZodDto(generateRecommendationsArgsSchema) {}
 
 export type GeneratedRecommendationItem = z.infer<typeof recommendationItemSchema>
 

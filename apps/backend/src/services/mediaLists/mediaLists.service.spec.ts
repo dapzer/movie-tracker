@@ -13,8 +13,11 @@ import {
 } from "@movie-tracker/types"
 import { MediaListsService } from "@/services/mediaLists/mediaLists.service"
 import { RecommendationsService } from "@/services/recommendations/recommendations.service"
-import { BadArgumentsError } from "@/shared/errors/core"
-import { MediaListUnauthorizedError } from "@/shared/errors/mediaList"
+import {
+  MediaListEmptyForRecommendationsError,
+  MediaListRecommendationFiltersEmptyError,
+  MediaListUnauthorizedError,
+} from "@/shared/errors/mediaList"
 
 const userId = "7e390f1e-b40d-4d0c-938f-cde5137ea995"
 const mediaListId = "6a1baef2-fc36-4f9b-9364-c5b1723a57a4"
@@ -235,8 +238,8 @@ describe("MediaListsService recommendations", () => {
         count: 5,
         statuses: [MediaItemStatusNameEnum.WAIT_NEW_PART],
       }),
-      (error: unknown) => error instanceof BadArgumentsError
-        && error.message === "No media list items match the provided recommendation filters.",
+      (error: unknown) => error instanceof MediaListRecommendationFiltersEmptyError
+        && error.mediaListId === mediaListId,
     )
     assert.equal(calls.length, 0)
     assert.equal(trackingQueryItemIds.length, 0)
@@ -257,7 +260,7 @@ describe("MediaListsService recommendations", () => {
 
     await assert.rejects(
       service.generateRecommendations({ mediaListId, userId, count: 5 }),
-      BadArgumentsError,
+      MediaListEmptyForRecommendationsError,
     )
     assert.equal(calls.length, 0)
   })

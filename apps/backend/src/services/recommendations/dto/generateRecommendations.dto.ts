@@ -1,25 +1,31 @@
-import {
-  MEDIA_ITEM_TRACKING_NOTE_MAX_LENGTH,
-  MEDIA_REVIEW_CONTENT_MAX_LENGTH,
-  MediaTypeEnum,
-} from "@movie-tracker/types"
+import { MediaTypeEnum } from "@movie-tracker/types"
 import { createZodDto } from "nestjs-zod"
 import { z } from "zod"
+import { recommendationGeneratorInputItemSchema } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
+import { RECOMMENDATION_QUOTA_SCOPES, RecommendationQuotaScope } from "@/services/recommendationQuota/recommendationQuota.constants"
 
 export const RECOMMENDATION_COUNT_DEFAULT = 10
 export const RECOMMENDATION_COUNT_MAX = 24
 export const RECOMMENDATION_INPUT_ITEMS_MAX = 100
 
-const recommendationInputItemSchema = z.object({
-  title: z.string().trim().min(1).max(300).meta({ example: "Fight Club" }),
-  originalTitle: z.string().trim().min(1).max(300).optional().meta({ example: "Fight Club" }),
-  releaseYear: z.number().int().min(1874).max(2200).optional().meta({ example: 1999 }),
-  mediaType: z.enum(MediaTypeEnum).meta({ enum: MediaTypeEnum, example: MediaTypeEnum.MOVIE }),
-  rating: z.number().min(0).max(10).optional().meta({ minimum: 0, maximum: 10, example: 9 }),
-  review: z.string().max(MEDIA_REVIEW_CONTENT_MAX_LENGTH).optional().meta({
+const recommendationQuotaScopeValues = Object.keys(RECOMMENDATION_QUOTA_SCOPES) as [
+  RecommendationQuotaScope,
+  ...RecommendationQuotaScope[],
+]
+
+const recommendationInputItemSchema = recommendationGeneratorInputItemSchema.extend({
+  title: recommendationGeneratorInputItemSchema.shape.title.meta({ example: "Fight Club" }),
+  originalTitle: recommendationGeneratorInputItemSchema.shape.originalTitle.meta({ example: "Fight Club" }),
+  releaseYear: recommendationGeneratorInputItemSchema.shape.releaseYear.meta({ example: 1999 }),
+  mediaType: recommendationGeneratorInputItemSchema.shape.mediaType.meta({
+    enum: MediaTypeEnum,
+    example: MediaTypeEnum.MOVIE,
+  }),
+  rating: recommendationGeneratorInputItemSchema.shape.rating.meta({ minimum: 0, maximum: 10, example: 9 }),
+  review: recommendationGeneratorInputItemSchema.shape.review.meta({
     example: "Great atmosphere and memorable ending.",
   }),
-  note: z.string().max(MEDIA_ITEM_TRACKING_NOTE_MAX_LENGTH).optional().meta({
+  note: recommendationGeneratorInputItemSchema.shape.note.meta({
     example: "Would like something similarly unconventional.",
   }),
 })
@@ -33,4 +39,23 @@ const generateRecommendationsSchema = z.object({
   }),
 })
 
+export const createRecommendationsArgsSchema = z.object({
+  userId: z.string().min(1),
+  items: z.array(recommendationGeneratorInputItemSchema).min(1),
+  count: z.number().int().min(1),
+  scope: z.enum(recommendationQuotaScopeValues).optional(),
+})
+
+export const refreshRecommendationsArgsSchema = createRecommendationsArgsSchema.extend({
+  sessionId: z.string().min(1),
+})
+
 export class GenerateRecommendationsDto extends createZodDto(generateRecommendationsSchema) {}
+
+export type CreateRecommendationsArgsDto = z.infer<typeof createRecommendationsArgsSchema> & {
+  excludeMediaKeys?: Iterable<string>
+}
+
+export type RefreshRecommendationsArgsDto = z.infer<typeof refreshRecommendationsArgsSchema> & {
+  excludeMediaKeys?: Iterable<string>
+}

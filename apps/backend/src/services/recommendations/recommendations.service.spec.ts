@@ -6,10 +6,8 @@ import { LockAcquisitionError } from "redlock-universal"
 import { RecommendationRepositoryInterface } from "@/repositories/recommendation/RecommendationRepositoryInterface"
 import { GenerateRecommendationsArgsDto } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
 import { RecommendationGeneratorService } from "@/services/recommendationGenerator/recommendationGenerator.service"
-import {
-  RECOMMENDATIONS_RATE_LIMIT,
-  RECOMMENDATIONS_RATE_LIMIT_TTL,
-} from "@/services/recommendations/recommendations.constants"
+import { RecommendationQuotaScope } from "@/services/recommendationQuota/recommendationQuota.constants"
+import { RecommendationQuotaService } from "@/services/recommendationQuota/recommendationQuota.service"
 import { RecommendationsService } from "@/services/recommendations/recommendations.service"
 import {
   RecommendationRateLimitExceededError,
@@ -43,19 +41,13 @@ function makeMediaDetails(args: { id?: string, mediaId: number, mediaType: Media
   } as MediaDetailsType
 }
 
-interface RedisQuotaEntry {
-  hits: number
-  ttl: number
-}
-
 function createHarness(options: {
   repositoryOverrides?: Partial<RecommendationRepositoryInterface>
   candidates?: RecommendationItemType[]
   resolveFn?: (args: { title: string, year?: number, type: "movie" | "tv" }) => Promise<{ id: number, type: "movie" | "tv", releaseDate?: string }>
   detailsFn?: (args: { mediaId: number, mediaType: MediaTypeEnum }) => Promise<MediaDetailsType | null>
   redlockFn?: (key: string, fn: () => Promise<unknown>, opts?: unknown) => Promise<unknown>
-  redisKeyPrefix?: string
-  initialQuota?: Record<string, RedisQuotaEntry>
+  quotaFn?: <T>(args: { userId: string, scope: RecommendationQuotaScope }, fn: () => Promise<T>) => Promise<T>
 } = {}) {
   const repositoryCalls = {
     createSession: 0,
@@ -98,6 +90,22 @@ function createHarness(options: {
     },
   }
 
+  const quotaCalls: Array<{ userId: string, scope: RecommendationQuotaScope }> = []
+  const getLimitCalls: Array<{ userId: string, scope: RecommendationQuotaScope }> = []
+  const quotaService = {
+    withQuota: async <T>(args: { userId: string, scope: RecommendationQuotaScope }, fn: () => Promise<T>) => {
+      quotaCalls.push(args)
+      if (options.quotaFn) {
+        return options.quotaFn(args, fn)
+      }
+      return fn()
+    },
+    getLimit: async (args: { userId: string, scope: RecommendationQuotaScope }) => {
+      getLimitCalls.push(args)
+      return { limit: 5, remaining: 4, resetAt: "2026-12-12T16:15:00.000Z" }
+    },
+  }
+
   const resolutionCalls: Array<{ title: string, year?: number, type: "movie" | "tv" }> = []
   const detailsCalls: Array<{ mediaId: number, mediaType: MediaTypeEnum, currentDetails: unknown, skipError: boolean }> = []
   const defaultDetails = makeMediaDetails({
@@ -133,65 +141,14 @@ function createHarness(options: {
     using: options.redlockFn ?? (async (_key: string, fn: () => Promise<unknown>) => fn()),
   }
 
-  const redisStore = new Map<string, RedisQuotaEntry>(Object.entries(options.initialQuota ?? {}))
-  const redisCalls: Array<{ command: string, args: string[] }> = []
-  const throttlerStorage = {
-    redis: {
-      options: { keyPrefix: options.redisKeyPrefix ?? "" },
-      call: async (command: string, ...args: string[]) => {
-        redisCalls.push({ command, args })
-
-        if (command === "GET") {
-          const entry = redisStore.get(args[0])
-          return entry ? String(entry.hits) : null
-        }
-
-        if (command === "PTTL") {
-          const entry = redisStore.get(args[0])
-          return entry ? entry.ttl : -2
-        }
-
-        if (command === "EVAL") {
-          const [script, _numKeys, key, limitArg, ttlArg] = args
-          const current = redisStore.get(key)
-
-          if (script.includes("INCR")) {
-            const limit = Number(limitArg)
-            const ttl = Number(ttlArg)
-            const currentHits = current?.hits ?? 0
-            if (currentHits >= limit) {
-              return [0, currentHits, current?.ttl ?? -2]
-            }
-            const nextHits = currentHits + 1
-            const nextTtl = current && current.ttl > 0 ? current.ttl : ttl
-            redisStore.set(key, { hits: nextHits, ttl: nextTtl })
-            return [1, nextHits, nextTtl]
-          }
-
-          if (script.includes("DECR")) {
-            if (!current || current.hits <= 1) {
-              redisStore.delete(key)
-              return 0
-            }
-            const nextHits = current.hits - 1
-            redisStore.set(key, { hits: nextHits, ttl: current.ttl })
-            return nextHits
-          }
-        }
-
-        throw new Error(`Unexpected Redis command: ${command}`)
-      },
-    },
-  }
-
   const service = new RecommendationsService(
     repository,
     generator as unknown as RecommendationGeneratorService,
+    quotaService as unknown as RecommendationQuotaService,
     tmdbResolver as never,
     mediaDetailsService as never,
     drizzle as never,
     redlock as never,
-    throttlerStorage as never,
   )
 
   return {
@@ -201,21 +158,21 @@ function createHarness(options: {
     defaultDetails,
     resolutionCalls,
     detailsCalls,
-    redisCalls,
-    redisStore,
+    quotaCalls,
+    getLimitCalls,
     getLastGeneratorArgs: () => lastGeneratorArgs,
   }
 }
 
 describe("RecommendationsService", () => {
-  it("creates a session, enriches recommendations, consumes 1 quota slot, and saves the first batch", async () => {
-    const { service, repositoryCalls, defaultDetails, resolutionCalls, detailsCalls } = createHarness()
+  it("creates a session, enriches recommendations, wraps in quota, and saves the first batch", async () => {
+    const { service, repositoryCalls, defaultDetails, resolutionCalls, detailsCalls, quotaCalls } = createHarness()
 
     const result = await service.create({ userId, items: baseItems, count: 1, scope: "media-list" })
-    const limit = await service.getLimit({ userId, scope: "media-list" })
 
     assert.equal(result.sessionId, sessionId)
     assert.deepEqual(result.recommendations, [{ ...makeRecommendation(), mediaDetails: defaultDetails }])
+    assert.deepEqual(quotaCalls, [{ userId, scope: "media-list" }])
     assert.deepEqual(resolutionCalls, [{ title: "Dark", year: 2017, type: MediaTypeEnum.TV }])
     assert.deepEqual(detailsCalls, [{
       mediaId: 123,
@@ -225,7 +182,16 @@ describe("RecommendationsService", () => {
     }])
     assert.equal(repositoryCalls.createSession, 1)
     assert.equal(repositoryCalls.addRecommendations, 1)
-    assert.equal(limit.remaining, RECOMMENDATIONS_RATE_LIMIT - 1)
+  })
+
+  it("delegates getLimit to RecommendationQuotaService", async () => {
+    const { service, getLimitCalls } = createHarness()
+
+    const result = await service.getLimit({ userId, scope: "media-list" })
+
+    assert.deepEqual(getLimitCalls, [{ userId, scope: "media-list" }])
+    assert.equal(result.limit, 5)
+    assert.equal(result.remaining, 4)
   })
 
   it("retries TMDB resolution without year when the fallback match is within release year tolerance", async () => {
@@ -340,7 +306,7 @@ describe("RecommendationsService", () => {
     assert.deepEqual(detailsCalls.map(call => call.mediaId), [10, 20])
   })
 
-  it("passes stored history to generation, excludes previous mediaIds, and appends a refreshed batch", async () => {
+  it("passes stored history and sessionId cacheKey to generation, excludes previous mediaIds, and appends a refreshed batch", async () => {
     const previousRecommendation = {
       ...makeRecommendation({ title: "Old Dark", releaseYear: 2017 }),
       id: "8598f1af-07f2-4bfa-8be2-37f8a2c42250",
@@ -394,9 +360,9 @@ describe("RecommendationsService", () => {
     )
   })
 
-  it("does not generate recommendations or consume quota for a missing session", async () => {
+  it("does not generate recommendations or reserve quota for a missing session", async () => {
     let generated = false
-    const { service, generator } = createHarness({
+    const { service, generator, quotaCalls } = createHarness({
       repositoryOverrides: {
         getSessionByIdAndUserId: async () => undefined,
       },
@@ -410,36 +376,20 @@ describe("RecommendationsService", () => {
       service.refresh({ sessionId, userId, items: baseItems, count: 1, scope: "media-list" }),
       RecommendationSessionNotFoundError,
     )
-    const limit = await service.getLimit({ userId, scope: "media-list" })
     assert.equal(generated, false)
-    assert.equal(limit.remaining, RECOMMENDATIONS_RATE_LIMIT)
+    assert.equal(quotaCalls.length, 0)
   })
 
-  it("refunds reserved quota and does not create a session when generation fails", async () => {
-    const { service, repositoryCalls, generator } = createHarness({
-      initialQuota: {
-        [`recommendations:limit:media-list:${userId}`]: { hits: 2, ttl: 300_000 },
-      },
-    })
-    generator.generate = async () => {
-      throw new Error("Provider failed")
-    }
-
-    await assert.rejects(
-      service.create({ userId, items: baseItems, count: 1, scope: "media-list" }),
-      /Provider failed/,
-    )
-    const limit = await service.getLimit({ userId, scope: "media-list" })
-    assert.equal(repositoryCalls.createSession, 0)
-    assert.equal(repositoryCalls.addRecommendations, 0)
-    assert.equal(limit.remaining, RECOMMENDATIONS_RATE_LIMIT - 2)
-  })
-
-  it("rejects with RecommendationRateLimitExceededError when user quota is exhausted without calling AI", async () => {
+  it("propagates quota exceeded error without calling generation", async () => {
     let generated = false
     const { service, generator } = createHarness({
-      initialQuota: {
-        [`recommendations:limit:media-list:${userId}`]: { hits: RECOMMENDATIONS_RATE_LIMIT, ttl: 120_000 },
+      quotaFn: async (args) => {
+        throw new RecommendationRateLimitExceededError({
+          userId: args.userId,
+          scope: args.scope,
+          limit: 5,
+          resetAt: "2026-12-12T16:15:00.000Z",
+        })
       },
     })
     generator.generate = async () => {
@@ -449,60 +399,19 @@ describe("RecommendationsService", () => {
 
     await assert.rejects(
       service.create({ userId, items: baseItems, count: 1, scope: "media-list" }),
-      (error: unknown) => {
-        assert.ok(error instanceof RecommendationRateLimitExceededError)
-        assert.equal(error.userId, userId)
-        assert.equal(error.scope, "media-list")
-        assert.equal(error.limit, RECOMMENDATIONS_RATE_LIMIT)
-        assert.ok(!Number.isNaN(Date.parse(error.resetAt)))
-        return true
-      },
+      RecommendationRateLimitExceededError,
     )
     assert.equal(generated, false)
   })
 
-  it("reads quota hits and TTL for userId + scope without consuming quota", async () => {
-    const { service, redisCalls } = createHarness({
-      redisKeyPrefix: "test:",
-      initialQuota: {
-        [`test:recommendations:limit:media-list:${userId}`]: { hits: 3, ttl: 300_000 },
-      },
-    })
-    const earliestReset = Date.now() + 300_000
+  it("does not create a session when generation fails", async () => {
+    const { service, repositoryCalls, generator } = createHarness()
+    generator.generate = async () => {
+      throw new Error("Provider failed")
+    }
 
-    const result = await service.getLimit({ userId, scope: "media-list" })
-
-    assert.equal(result.limit, RECOMMENDATIONS_RATE_LIMIT)
-    assert.equal(result.remaining, 2)
-    assert.ok(Date.parse(result.resetAt) >= earliestReset)
-    assert.ok(Date.parse(result.resetAt) <= Date.now() + 300_000)
-    assert.deepEqual(redisCalls.map(call => call.command), ["GET", "PTTL"])
-    assert.equal(redisCalls[0]?.args[0], `test:recommendations:limit:media-list:${userId}`)
-  })
-
-  it("isolates quotas across different scopes", async () => {
-    const { service } = createHarness({
-      initialQuota: {
-        [`recommendations:limit:media-list:${userId}`]: { hits: 5, ttl: 120_000 },
-      },
-    })
-
-    const mediaListLimit = await service.getLimit({ userId, scope: "media-list" })
-    const defaultLimit = await service.getLimit({ userId, scope: "default" })
-
-    assert.equal(mediaListLimit.remaining, 0)
-    assert.equal(defaultLimit.remaining, RECOMMENDATIONS_RATE_LIMIT)
-  })
-
-  it("returns a full limit and the next window expiry when no request has been made", async () => {
-    const { service } = createHarness()
-    const earliestReset = Date.now() + RECOMMENDATIONS_RATE_LIMIT_TTL
-
-    const result = await service.getLimit({ userId, scope: "media-list" })
-
-    assert.equal(result.remaining, RECOMMENDATIONS_RATE_LIMIT)
-    assert.ok(Date.parse(result.resetAt) >= earliestReset)
-    assert.ok(Date.parse(result.resetAt) <= Date.now() + RECOMMENDATIONS_RATE_LIMIT_TTL)
-    assert.ok(!Number.isNaN(Date.parse(result.resetAt)))
+    await assert.rejects(service.create({ userId, items: baseItems, count: 1 }), /Provider failed/)
+    assert.equal(repositoryCalls.createSession, 0)
+    assert.equal(repositoryCalls.addRecommendations, 0)
   })
 })

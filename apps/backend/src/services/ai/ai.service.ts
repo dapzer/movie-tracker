@@ -5,14 +5,13 @@ import {
   AiProviderInterface,
   AiProviderName,
   AiProvidersSymbol,
-  AiStructuredClientInterface,
   AiStructuredGenerationArgs,
 } from "@/services/ai/aiProvider.interface"
 import { AiProviderConfigurationError, AiProviderInvalidResponseError } from "@/shared/errors/ai"
 import { AI_PROVIDER_DEFAULTS } from "@/shared/schemas/envSchema"
 
 @Injectable()
-export class AiService implements AiStructuredClientInterface, OnModuleInit {
+export class AiService implements OnModuleInit {
   private readonly logger = new Logger(AiService.name)
   private readonly providersMap: ReadonlyMap<string, AiProviderInterface>
 

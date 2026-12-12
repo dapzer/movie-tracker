@@ -36,6 +36,8 @@ const openAiChatCompletionResponseSchema = z.object({
   }).optional(),
 })
 
+type OpenAiChatCompletionResponse = z.infer<typeof openAiChatCompletionResponseSchema>
+
 export interface BaseOpenAiCompatibleProviderConfig {
   name: AiProviderName
   displayName: string
@@ -113,6 +115,16 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     return this.client.post<unknown>("chat/completions", requestBody, this.createRequestOptions(args))
   }
 
+  private assertConfigured(): void {
+    if (!this.apiKey) {
+      throw new AiProviderConfigurationError({ message: `${this.displayName} API key is not configured.` })
+    }
+
+    if (!this.model) {
+      throw new AiProviderConfigurationError({ message: `${this.displayName} model is not configured.` })
+    }
+  }
+
   private buildRequestBody(args: AiProviderGenerationArgs): Record<string, unknown> {
     return {
       model: this.model,
@@ -135,20 +147,9 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     }
   }
 
-  async generateStructured(args: AiProviderGenerationArgs): Promise<unknown> {
-    if (!this.apiKey) {
-      throw new AiProviderConfigurationError({ message: `${this.displayName} API key is not configured.` })
-    }
-
-    if (!this.model) {
-      throw new AiProviderConfigurationError({ message: `${this.displayName} model is not configured.` })
-    }
-
-    const requestBody = this.buildRequestBody(args)
-    let response: unknown
-
+  private async executeChatCompletion(args: AiProviderGenerationArgs): Promise<unknown> {
     try {
-      response = await this.sendChatCompletion(requestBody, args)
+      return await this.sendChatCompletion(this.buildRequestBody(args), args)
     }
     catch (error) {
       const status = error instanceof FetchError ? error.statusCode : undefined
@@ -170,67 +171,63 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
         },
       })
     }
+  }
 
-    const parsedResponse = openAiChatCompletionResponseSchema.safeParse(response)
-    if (!parsedResponse.success) {
+  private parseChatCompletionResponse(response: unknown, schemaName: string): OpenAiChatCompletionResponse {
+    const parsed = openAiChatCompletionResponseSchema.safeParse(response)
+    if (!parsed.success) {
       throw new AiProviderInvalidResponseError({
-        cause: parsedResponse.error,
-        details: { provider: this.name, schemaName: args.schemaName },
+        cause: parsed.error,
+        details: { provider: this.name, schemaName },
       })
     }
 
-    if (parsedResponse.data.error) {
+    if (parsed.data.error) {
       throw new AiProviderRequestError({
         message: `${this.displayName} returned an error response.`,
         details: {
           provider: this.name,
-          upstreamMessage: parsedResponse.data.error.message,
+          upstreamMessage: parsed.data.error.message,
         },
       })
     }
 
-    if (parsedResponse.data.usage) {
-      const usage = parsedResponse.data.usage
+    if (parsed.data.usage) {
+      const usage = parsed.data.usage
       const cachedTokens = usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens
       this.logger.debug({
         provider: this.name,
-        schemaName: args.schemaName,
+        schemaName,
         promptTokens: usage.prompt_tokens,
         cachedTokens,
         completionTokens: usage.completion_tokens,
       }, "AI provider usage")
     }
 
-    const choice = parsedResponse.data.choices?.[0]
-    const message = choice?.message
+    return parsed.data
+  }
 
-    if (message?.refusal) {
+  private extractStructuredContent(response: OpenAiChatCompletionResponse, schemaName: string): unknown {
+    const choice = response.choices?.[0]
+    const message = choice?.message
+    const refused = Boolean(message?.refusal)
+    const finishReason = choice?.finish_reason
+
+    if (refused) {
       throw new AiProviderEmptyResponseError({
-        details: {
-          provider: this.name,
-          finishReason: choice?.finish_reason,
-          refused: true,
-        },
+        details: { provider: this.name, finishReason, refused: true },
       })
     }
 
-    if (choice?.finish_reason === "length") {
+    if (finishReason === "length") {
       throw new AiProviderTokenLimitError({
-        details: {
-          provider: this.name,
-          finishReason: choice.finish_reason,
-          refused: false,
-        },
+        details: { provider: this.name, finishReason, refused: false },
       })
     }
 
     if (!message?.content) {
       throw new AiProviderEmptyResponseError({
-        details: {
-          provider: this.name,
-          finishReason: choice?.finish_reason,
-          refused: false,
-        },
+        details: { provider: this.name, finishReason, refused: false },
       })
     }
 
@@ -240,8 +237,15 @@ export abstract class BaseOpenAiCompatibleProvider implements AiProviderInterfac
     catch (error) {
       throw new AiProviderInvalidResponseError({
         cause: error,
-        details: { provider: this.name, schemaName: args.schemaName },
+        details: { provider: this.name, schemaName },
       })
     }
+  }
+
+  async generateStructured(args: AiProviderGenerationArgs): Promise<unknown> {
+    this.assertConfigured()
+    const rawResponse = await this.executeChatCompletion(args)
+    const parsedResponse = this.parseChatCompletionResponse(rawResponse, args.schemaName)
+    return this.extractStructuredContent(parsedResponse, args.schemaName)
   }
 }

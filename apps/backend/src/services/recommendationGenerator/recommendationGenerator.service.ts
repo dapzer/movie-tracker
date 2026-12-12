@@ -56,7 +56,6 @@ export class RecommendationGeneratorService {
   }
 
   private formatCompactInputItem(item: RecommendationInputItemType): string {
-    const mediaType = item.mediaType === MediaTypeEnum.MOVIE ? "movie" : "tv"
     const title = this.sanitizeTableCell(item.title)
     const originalTitle = item.originalTitle && item.originalTitle !== item.title
       ? this.sanitizeTableCell(item.originalTitle)
@@ -66,7 +65,7 @@ export class RecommendationGeneratorService {
     const review = this.sanitizeTableCell(item.review)
     const note = this.sanitizeTableCell(item.note)
 
-    return `${mediaType}|${title}|${originalTitle}|${releaseYear}|${rating}|${review}|${note}`
+    return `${item.mediaType}|${title}|${originalTitle}|${releaseYear}|${rating}|${review}|${note}`
   }
 
   private formatCompactInputItems(items: RecommendationInputItemType[]): string {
@@ -76,14 +75,13 @@ export class RecommendationGeneratorService {
     ].join("\n")
   }
 
-  private formatExcludedRecommendations(items: RecommendationItemType[]): string {
-    if (!items.length) {
-      return "none"
+  private formatExcludedRecommendations(items: Iterable<RecommendationItemType>): string {
+    const lines: string[] = []
+    for (const item of items) {
+      lines.push(`${item.mediaType}|${this.sanitizeTableCell(item.title)}|${item.releaseYear}`)
     }
 
-    return items
-      .map(item => `${item.mediaType}|${this.sanitizeTableCell(item.title)}|${item.releaseYear}`)
-      .join("\n")
+    return lines.length ? lines.join("\n") : "none"
   }
 
   private estimatePromptTokens(text: string): number {
@@ -162,7 +160,7 @@ export class RecommendationGeneratorService {
   private filterCandidates(args: {
     candidates: RecommendationItemType[]
     sourceTitleKeys: ReadonlySet<string>
-    excludedIdentityKeys: ReadonlySet<string>
+    excludedByIdentity: ReadonlyMap<string, RecommendationItemType>
   }): { accepted: RecommendationItemType[], rejected: RecommendationItemType[] } {
     const seenIdentityKeys = new Set<string>()
     const accepted: RecommendationItemType[] = []
@@ -179,7 +177,7 @@ export class RecommendationGeneratorService {
 
       if (
         args.sourceTitleKeys.has(sourceTitleKey)
-        || args.excludedIdentityKeys.has(identityKey)
+        || args.excludedByIdentity.has(identityKey)
         || seenIdentityKeys.has(identityKey)
       ) {
         rejected.push(recommendation)
@@ -297,6 +295,68 @@ export class RecommendationGeneratorService {
     return { mode: "summaries", tasteSummaries }
   }
 
+  private async requestCandidateBatch(args: {
+    tasteContext: RecommendationTasteContext
+    missingCount: number
+    excludedByIdentity: ReadonlyMap<string, RecommendationItemType>
+    cacheKey: string
+    attempt: number
+    tokenLimitRetry: boolean
+    validationFeedback?: string
+  }): Promise<
+    | { ok: true, candidates: RecommendationItemType[] }
+    | { ok: false, tokenLimitRetry: boolean, validationFeedback: string }
+  > {
+    const candidateCount = this.getCandidateCount(args.missingCount, args.tokenLimitRetry)
+    const maxTokens = this.getMaxTokens(candidateCount, args.tokenLimitRetry)
+
+    try {
+      const batch = await this.aiService.generateStructured({
+        systemPrompt: RECOMMENDATION_SYSTEM_PROMPT,
+        userPrompt: buildRecommendationUserPrompt({
+          tasteContext: args.tasteContext,
+          count: candidateCount,
+          excludedRecommendations: this.formatExcludedRecommendations(args.excludedByIdentity.values()),
+          validationFeedback: args.validationFeedback,
+        }),
+        schemaName: "media_recommendations",
+        schema: createRecommendationBatchSchema(1, candidateCount),
+        cacheKey: args.cacheKey,
+        temperature: 0.9,
+        maxTokens,
+        disableReasoning: true,
+        retryCount: 1,
+      })
+
+      return { ok: true, candidates: batch.recommendations }
+    }
+    catch (error) {
+      if (!(error instanceof AiProviderInvalidResponseError)) {
+        throw error
+      }
+
+      const tokenLimitRetry = error instanceof AiProviderTokenLimitError
+      this.logger.warn({
+        attempt: args.attempt + 1,
+        missingCount: args.missingCount,
+        candidateCount,
+        tokenLimitRetry,
+      }, "Recommendation generation attempt returned invalid structured output")
+
+      if (args.attempt >= TOP_UP_ATTEMPTS) {
+        throw error
+      }
+
+      return {
+        ok: false,
+        tokenLimitRetry,
+        validationFeedback: tokenLimitRetry
+          ? "The previous response exceeded the token budget. Keep reasons concise and return complete valid JSON."
+          : "Return a valid JSON object matching the supplied schema.",
+      }
+    }
+  }
+
   async generate<T = RecommendationItemType>(args: GenerateRecommendationsArgsDto<T>): Promise<T[]> {
     if (!args.items.length) {
       throw new RecommendationEmptyItemsError()
@@ -324,63 +384,31 @@ export class RecommendationGeneratorService {
 
     for (let attempt = 0; attempt <= TOP_UP_ATTEMPTS; attempt++) {
       const missingCount = args.count - acceptedResults.length
-      const candidateCount = this.getCandidateCount(missingCount, tokenLimitRetry)
-      const maxTokens = this.getMaxTokens(candidateCount, tokenLimitRetry)
-      const responseSchema = createRecommendationBatchSchema(1, candidateCount)
-      const excludedRecommendations = this.formatExcludedRecommendations(Array.from(excludedByIdentity.values()))
+      const batchResult = await this.requestCandidateBatch({
+        tasteContext,
+        missingCount,
+        excludedByIdentity,
+        cacheKey,
+        attempt,
+        tokenLimitRetry,
+        validationFeedback,
+      })
 
-      let batch: { recommendations: RecommendationItemType[] }
-      try {
-        batch = await this.aiService.generateStructured({
-          systemPrompt: RECOMMENDATION_SYSTEM_PROMPT,
-          userPrompt: buildRecommendationUserPrompt({
-            tasteContext,
-            count: candidateCount,
-            excludedRecommendations,
-            validationFeedback,
-          }),
-          schemaName: "media_recommendations",
-          schema: responseSchema,
-          cacheKey,
-          temperature: 0.9,
-          maxTokens,
-          disableReasoning: true,
-          retryCount: 1,
-        })
-      }
-      catch (error) {
-        if (error instanceof AiProviderInvalidResponseError) {
-          tokenLimitRetry = error instanceof AiProviderTokenLimitError
-          validationFeedback = tokenLimitRetry
-            ? "The previous response exceeded the token budget. Keep reasons concise and return complete valid JSON."
-            : "Return a valid JSON object matching the supplied schema."
-
-          this.logger.warn({
-            attempt: attempt + 1,
-            missingCount,
-            candidateCount,
-            tokenLimitRetry,
-          }, "Recommendation generation attempt returned invalid structured output")
-
-          if (attempt < TOP_UP_ATTEMPTS) {
-            continue
-          }
-
-          throw error
-        }
-
-        throw error
+      if (!("candidates" in batchResult)) {
+        tokenLimitRetry = batchResult.tokenLimitRetry
+        validationFeedback = batchResult.validationFeedback
+        continue
       }
 
       const filtered = this.filterCandidates({
-        candidates: batch.recommendations,
+        candidates: batchResult.candidates,
         sourceTitleKeys,
-        excludedIdentityKeys: new Set(excludedByIdentity.keys()),
+        excludedByIdentity,
       })
       this.addToExclusionMap(excludedByIdentity, filtered.rejected)
+      tokenLimitRetry = false
 
       if (!filtered.accepted.length) {
-        tokenLimitRetry = false
         validationFeedback = "All returned recommendations were duplicates or already present in the exclusion lists. Return only new, real titles."
         this.logger.warn({
           attempt: attempt + 1,
@@ -402,7 +430,6 @@ export class RecommendationGeneratorService {
 
       this.addToExclusionMap(excludedByIdentity, filtered.accepted)
       this.addToExclusionMap(excludedByIdentity, acceptance.rejected)
-      tokenLimitRetry = false
       validationFeedback = `Only ${acceptance.accepted.length} valid recommendations remained after filtering and catalog verification. Return only real, distinct titles that are not in the exclusion lists.`
 
       this.logger.warn({
