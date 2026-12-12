@@ -17,9 +17,6 @@ if current >= limit then
   return {0, current, pttl}
 end
 local next = redis.call('INCR', KEYS[1])
-if next == 1 then
-  redis.call('PEXPIRE', KEYS[1], ttl)
-end
 local pttl = redis.call('PTTL', KEYS[1])
 if pttl < 0 then
   redis.call('PEXPIRE', KEYS[1], ttl)

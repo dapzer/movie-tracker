@@ -24,10 +24,7 @@ import {
 } from "@/services/recommendations/dto/generateRecommendations.dto"
 import { RedlockService } from "@/services/redlock/redlock.service"
 import { TmdbResolverService } from "@/services/tmdbResolver/tmdbResolver.service"
-import {
-  RecommendationSessionBusyError,
-  RecommendationSessionNotFoundError,
-} from "@/shared/errors/recommendation"
+import { RecommendationSessionBusyError, RecommendationSessionNotFoundError } from "@/shared/errors/recommendation"
 import { TmdbAmbiguousMatchError, TmdbNotFoundError } from "@/shared/errors/tmdb"
 import { mapTasksWithConcurrency } from "@/shared/utils/mapTasksWithConcurrency"
 import { parseReleaseYear } from "@/shared/utils/parseReleaseYear"
@@ -73,63 +70,71 @@ export class RecommendationsService {
       && (error.name === "LockAcquisitionError" || error.message.includes("is already held"))
   }
 
-  private async resolveCandidate(recommendation: RecommendationItemType) {
+  private async findInTmdb(args: { title: string, year?: number, type: MediaTypeEnum }) {
     try {
-      return await this.tmdbResolverService.findByTitleAndReleaseDate({
-        title: recommendation.title,
-        year: recommendation.releaseYear,
-        type: recommendation.mediaType,
-      })
+      return await this.tmdbResolverService.findByTitleAndReleaseDate(args)
     }
     catch (error) {
+      if (error instanceof TmdbNotFoundError) {
+        return "not_found" as const
+      }
       if (error instanceof TmdbAmbiguousMatchError) {
-        this.logger.warn({
-          title: recommendation.title,
-          releaseYear: recommendation.releaseYear,
-          mediaType: recommendation.mediaType,
-        }, "Rejected recommendation due to ambiguous TMDB match")
-        return null
+        return "ambiguous" as const
       }
-      if (!(error instanceof TmdbNotFoundError)) {
-        throw error
-      }
-    }
-
-    try {
-      const fallback = await this.tmdbResolverService.findByTitleAndReleaseDate({
-        title: recommendation.title,
-        type: recommendation.mediaType,
-      })
-      const resolvedYear = parseReleaseYear(fallback.releaseDate)
-
-      if (
-        resolvedYear !== undefined
-        && Math.abs(resolvedYear - recommendation.releaseYear) > TMDB_FALLBACK_YEAR_TOLERANCE
-      ) {
-        this.logger.warn({
-          title: recommendation.title,
-          expectedYear: recommendation.releaseYear,
-          resolvedYear,
-          mediaId: fallback.id,
-          mediaType: recommendation.mediaType,
-        }, "Rejected TMDB fallback match due to release year mismatch")
-        return null
-      }
-
-      return fallback
-    }
-    catch (error) {
-      if (error instanceof TmdbNotFoundError || error instanceof TmdbAmbiguousMatchError) {
-        this.logger.warn({
-          title: recommendation.title,
-          releaseYear: recommendation.releaseYear,
-          mediaType: recommendation.mediaType,
-        }, "Rejected recommendation because it could not be resolved in TMDB")
-        return null
-      }
-
       throw error
     }
+  }
+
+  private async resolveCandidate(recommendation: RecommendationItemType) {
+    const exactMatch = await this.findInTmdb({
+      title: recommendation.title,
+      year: recommendation.releaseYear,
+      type: recommendation.mediaType,
+    })
+
+    if (exactMatch === "ambiguous") {
+      this.logger.warn({
+        title: recommendation.title,
+        releaseYear: recommendation.releaseYear,
+        mediaType: recommendation.mediaType,
+      }, "Rejected recommendation due to ambiguous TMDB match")
+      return null
+    }
+
+    if (exactMatch !== "not_found") {
+      return exactMatch
+    }
+
+    const fallbackMatch = await this.findInTmdb({
+      title: recommendation.title,
+      type: recommendation.mediaType,
+    })
+
+    if (fallbackMatch === "not_found" || fallbackMatch === "ambiguous") {
+      this.logger.warn({
+        title: recommendation.title,
+        releaseYear: recommendation.releaseYear,
+        mediaType: recommendation.mediaType,
+      }, "Rejected recommendation because it could not be resolved in TMDB")
+      return null
+    }
+
+    const resolvedYear = parseReleaseYear(fallbackMatch.releaseDate)
+    if (
+      resolvedYear !== undefined
+      && Math.abs(resolvedYear - recommendation.releaseYear) > TMDB_FALLBACK_YEAR_TOLERANCE
+    ) {
+      this.logger.warn({
+        title: recommendation.title,
+        expectedYear: recommendation.releaseYear,
+        resolvedYear,
+        mediaId: fallbackMatch.id,
+        mediaType: recommendation.mediaType,
+      }, "Rejected TMDB fallback match due to release year mismatch")
+      return null
+    }
+
+    return fallbackMatch
   }
 
   private async enrichCandidate(args: {

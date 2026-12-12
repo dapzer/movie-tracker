@@ -68,18 +68,11 @@ export class RecommendationGeneratorService {
     return `${item.mediaType}|${title}|${originalTitle}|${releaseYear}|${rating}|${review}|${note}`
   }
 
-  private formatCompactInputItems(items: RecommendationInputItemType[]): string {
-    return [
-      COMPACT_ITEMS_HEADER,
-      ...items.map(item => this.formatCompactInputItem(item)),
-    ].join("\n")
-  }
-
   private formatExcludedRecommendations(items: Iterable<RecommendationItemType>): string {
-    const lines: string[] = []
-    for (const item of items) {
-      lines.push(`${item.mediaType}|${this.sanitizeTableCell(item.title)}|${item.releaseYear}`)
-    }
+    const lines = Array.from(
+      items,
+      item => `${item.mediaType}|${this.sanitizeTableCell(item.title)}|${item.releaseYear}`,
+    )
 
     return lines.length ? lines.join("\n") : "none"
   }
@@ -88,35 +81,35 @@ export class RecommendationGeneratorService {
     return Math.ceil(text.length / CHARS_PER_TOKEN_ESTIMATE)
   }
 
-  private splitItemsByTokenBudget(
-    items: RecommendationInputItemType[],
+  private splitLinesByTokenBudget(
+    lines: string[],
     maxTokensPerChunk = TASTE_CHUNK_MAX_TOKENS,
-  ): RecommendationInputItemType[][] {
-    if (!items.length) {
+  ): string[] {
+    if (!lines.length) {
       return []
     }
 
     const headerTokens = this.estimatePromptTokens(`${COMPACT_ITEMS_HEADER}\n`)
-    const chunks: RecommendationInputItemType[][] = []
-    let currentChunk: RecommendationInputItemType[] = []
+    const chunks: string[] = []
+    let currentLines: string[] = []
     let currentTokens = headerTokens
 
-    for (const item of items) {
-      const itemTokens = this.estimatePromptTokens(`${this.formatCompactInputItem(item)}\n`)
+    for (const line of lines) {
+      const lineTokens = this.estimatePromptTokens(`${line}\n`)
 
-      if (currentChunk.length > 0 && currentTokens + itemTokens > maxTokensPerChunk) {
-        chunks.push(currentChunk)
-        currentChunk = [item]
-        currentTokens = headerTokens + itemTokens
+      if (currentLines.length > 0 && currentTokens + lineTokens > maxTokensPerChunk) {
+        chunks.push([COMPACT_ITEMS_HEADER, ...currentLines].join("\n"))
+        currentLines = [line]
+        currentTokens = headerTokens + lineTokens
         continue
       }
 
-      currentChunk.push(item)
-      currentTokens += itemTokens
+      currentLines.push(line)
+      currentTokens += lineTokens
     }
 
-    if (currentChunk.length > 0) {
-      chunks.push(currentChunk)
+    if (currentLines.length > 0) {
+      chunks.push([COMPACT_ITEMS_HEADER, ...currentLines].join("\n"))
     }
 
     return chunks
@@ -204,14 +197,12 @@ export class RecommendationGeneratorService {
   }
 
   private async summarizeChunk(args: {
-    items: RecommendationInputItemType[]
+    serializedItems: string
     chunkIndex: number
     chunksCount: number
     cacheKey: string
   }): Promise<string> {
-    let lastError: unknown
     let validationFeedback: string | undefined
-    const serializedItems = this.formatCompactInputItems(args.items)
 
     for (let attempt = 0; attempt < CHUNK_SUMMARY_ATTEMPTS; attempt++) {
       const maxTokens = 4000 * (attempt + 1)
@@ -220,7 +211,7 @@ export class RecommendationGeneratorService {
         const response = await this.aiService.generateStructured({
           systemPrompt: RECOMMENDATION_CHUNK_SYSTEM_PROMPT,
           userPrompt: buildRecommendationChunkPrompt({
-            serializedItems,
+            serializedItems: args.serializedItems,
             chunkIndex: args.chunkIndex,
             chunksCount: args.chunksCount,
             validationFeedback,
@@ -237,43 +228,45 @@ export class RecommendationGeneratorService {
         return response.summary
       }
       catch (error) {
-        lastError = error
         if (!(error instanceof AiProviderInvalidResponseError)) {
           throw error
         }
 
         const isTokenLimit = error instanceof AiProviderTokenLimitError
-        validationFeedback = isTokenLimit
-          ? "The previous summary exceeded the token budget. Return a more concise summary as valid JSON."
-          : "Return a valid JSON object matching the supplied schema."
-
         this.logger.warn({
           chunkIndex: args.chunkIndex,
           chunksCount: args.chunksCount,
           attempt: attempt + 1,
           isTokenLimit,
         }, "Taste summary chunk attempt failed")
+
+        if (attempt + 1 >= CHUNK_SUMMARY_ATTEMPTS) {
+          throw error
+        }
+
+        validationFeedback = isTokenLimit
+          ? "The previous summary exceeded the token budget. Return a more concise summary as valid JSON."
+          : "Return a valid JSON object matching the supplied schema."
       }
     }
 
-    throw lastError instanceof AiProviderInvalidResponseError
-      ? lastError
-      : new AiProviderInvalidResponseError({ cause: lastError })
+    throw new AiProviderInvalidResponseError()
   }
 
   private async buildTasteContext(
     items: RecommendationInputItemType[],
     cacheKey: string,
   ): Promise<RecommendationTasteContext> {
-    const serializedItems = this.formatCompactInputItems(items)
+    const formattedLines = items.map(item => this.formatCompactInputItem(item))
+    const serializedItems = [COMPACT_ITEMS_HEADER, ...formattedLines].join("\n")
     const estimatedTokens = this.estimatePromptTokens(serializedItems)
 
     if (estimatedTokens <= DIRECT_PROMPT_MAX_TOKENS) {
       return { mode: "direct", serializedItems }
     }
 
-    const chunks = this.splitItemsByTokenBudget(items, TASTE_CHUNK_MAX_TOKENS)
-    const chunksCount = chunks.length
+    const serializedChunks = this.splitLinesByTokenBudget(formattedLines, TASTE_CHUNK_MAX_TOKENS)
+    const chunksCount = serializedChunks.length
 
     this.logger.debug({
       itemsCount: items.length,
@@ -282,10 +275,10 @@ export class RecommendationGeneratorService {
     }, "Input list exceeded direct prompt token budget, falling back to chunked taste summaries")
 
     const tasteSummaries = await mapTasksWithConcurrency({
-      items: chunks.map((chunk, chunkIndex) => ({ chunk, chunkIndex })),
+      items: serializedChunks.map((chunk, chunkIndex) => ({ serializedItems: chunk, chunkIndex })),
       concurrency: TASTE_CHUNK_CONCURRENCY,
-      fn: ({ chunk, chunkIndex }) => this.summarizeChunk({
-        items: chunk,
+      fn: ({ serializedItems: chunkItems, chunkIndex }) => this.summarizeChunk({
+        serializedItems: chunkItems,
         chunkIndex,
         chunksCount,
         cacheKey,
@@ -304,8 +297,8 @@ export class RecommendationGeneratorService {
     tokenLimitRetry: boolean
     validationFeedback?: string
   }): Promise<
-    | { ok: true, candidates: RecommendationItemType[] }
-    | { ok: false, tokenLimitRetry: boolean, validationFeedback: string }
+    | { candidates: RecommendationItemType[] }
+    | { tokenLimitRetry: boolean, validationFeedback: string }
   > {
     const candidateCount = this.getCandidateCount(args.missingCount, args.tokenLimitRetry)
     const maxTokens = this.getMaxTokens(candidateCount, args.tokenLimitRetry)
@@ -328,7 +321,7 @@ export class RecommendationGeneratorService {
         retryCount: 1,
       })
 
-      return { ok: true, candidates: batch.recommendations }
+      return { candidates: batch.recommendations }
     }
     catch (error) {
       if (!(error instanceof AiProviderInvalidResponseError)) {
@@ -348,7 +341,6 @@ export class RecommendationGeneratorService {
       }
 
       return {
-        ok: false,
         tokenLimitRetry,
         validationFeedback: tokenLimitRetry
           ? "The previous response exceeded the token budget. Keep reasons concise and return complete valid JSON."
