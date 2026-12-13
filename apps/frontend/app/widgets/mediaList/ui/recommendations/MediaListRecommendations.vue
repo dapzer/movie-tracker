@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { MediaItemStatusNameEnum, MediaListType, MediaTypeEnum } from "@movie-tracker/types"
 import { useI18n } from "#imports"
-import { FetchError, HttpStatus } from "@movie-tracker/utils"
+import { RECOMMENDATIONS_BATCH_SIZE } from "@movie-tracker/types"
+import { FetchError, HttpStatus, UUID_REGEX } from "@movie-tracker/utils"
 import { useRouteQuery } from "@vueuse/router"
 import { computed, onUnmounted, ref, watch } from "vue"
 import { toast } from "vue3-toastify"
@@ -29,8 +30,6 @@ interface MediaListRecommendationsProps {
 }
 
 const props = defineProps<MediaListRecommendationsProps>()
-const RECOMMENDATIONS_BATCH_SIZE = 10
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const { t } = useI18n()
 

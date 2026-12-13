@@ -1,5 +1,9 @@
 import type { MediaDetailsType, MediaItemStatusNameEnum, MediaRatingType, MediaTypeEnum } from "../media"
 
+export const RECOMMENDATION_COUNT_DEFAULT = 12
+export const RECOMMENDATION_COUNT_MAX = 24
+export const RECOMMENDATIONS_BATCH_SIZE = RECOMMENDATION_COUNT_DEFAULT
+
 export interface RecommendationInputItemType {
   title: string
   originalTitle?: string

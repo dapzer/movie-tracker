@@ -3,9 +3,6 @@ import { z } from "zod"
 import { recommendationGeneratorInputItemSchema } from "@/services/recommendationGenerator/dto/generateRecommendations.dto"
 import { RECOMMENDATION_QUOTA_SCOPES, RecommendationQuotaScope } from "@/services/recommendationQuota/recommendationQuota.constants"
 
-export const RECOMMENDATION_COUNT_DEFAULT = 10
-export const RECOMMENDATION_COUNT_MAX = 24
-
 const recommendationQuotaScopeValues = Object.keys(RECOMMENDATION_QUOTA_SCOPES) as [
   RecommendationQuotaScope,
   ...RecommendationQuotaScope[],

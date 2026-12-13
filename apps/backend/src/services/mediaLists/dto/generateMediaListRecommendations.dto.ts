@@ -1,10 +1,11 @@
-import { MediaItemStatusNameEnum, MediaTypeEnum } from "@movie-tracker/types"
-import { createZodDto } from "nestjs-zod"
-import { z } from "zod"
 import {
+  MediaItemStatusNameEnum,
+  MediaTypeEnum,
   RECOMMENDATION_COUNT_DEFAULT,
   RECOMMENDATION_COUNT_MAX,
-} from "@/services/recommendations/dto/generateRecommendations.dto"
+} from "@movie-tracker/types"
+import { createZodDto } from "nestjs-zod"
+import { z } from "zod"
 
 const generateMediaListRecommendationsSchema = z.object({
   count: z.number().int().min(1).max(RECOMMENDATION_COUNT_MAX).optional().default(RECOMMENDATION_COUNT_DEFAULT).meta({
