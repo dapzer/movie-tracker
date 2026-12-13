@@ -155,20 +155,6 @@ async function handleLike() {
         </template>
       </CloneMediaListModal>
 
-      <UiButton
-        v-if="props.isUserListOwner"
-        :as="NuxtLink"
-        :to="localePath(`/lists/details/${props.mediaList.humanFriendlyId}/recommendations`)"
-        with-icon
-        variant="text"
-      >
-        <UiIcon
-          name="icon:sparkle"
-          :size="16"
-        />
-        {{ t("mediaList.recommendations.action") }}
-      </UiButton>
-
       <EditMediaListModal
         v-if="props.isUserListOwner"
         :media-list="props.mediaList"
@@ -184,6 +170,21 @@ async function handleLike() {
           </UiButton>
         </template>
       </EditMediaListModal>
+
+      <UiButton
+        v-if="props.isUserListOwner"
+        :as="NuxtLink"
+        :to="localePath(`/lists/details/${props.mediaList.humanFriendlyId}/recommendations`)"
+        with-icon
+        variant="text"
+        scheme="link"
+      >
+        <UiIcon
+          name="icon:sparkle"
+          :size="16"
+        />
+        {{ t("mediaList.recommendations.action") }}
+      </UiButton>
     </div>
   </div>
 </template>
@@ -231,8 +232,7 @@ async function handleLike() {
     flex-wrap: wrap;
   }
 
-  & button,
-  & a {
+  & button {
     color: var(--c-white-75);
 
     &:focus,
