@@ -24,6 +24,7 @@ const props = defineProps<MovieCardWithHoverMenuProps>()
       <MovieHoverMenu
         :media-id="props.movie.id"
         :media-type="props.movie.media_type as TmdbMediaTypeEnum"
+        :title="props.movie.title || props.movie.name || props.movie.original_name"
       />
     </template>
   </MovieCard>

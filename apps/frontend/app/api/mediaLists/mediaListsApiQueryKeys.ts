@@ -6,6 +6,8 @@ export const MediaListsQueryKeys = {
   CLONE: "mediaList/clone",
   DELETE: "mediaList/delete",
   UPDATE: "mediaList/update",
+  GENERATE_RECOMMENDATIONS: "mediaList/generateRecommendations",
+  RECOMMENDATIONS_LIMIT: "mediaList/recommendationsLimit",
   CREATE_LIKE: "mediaList/createLike",
   DELETE_LIKE: "mediaList/deleteLike",
 } as const

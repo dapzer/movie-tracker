@@ -23,6 +23,17 @@ const zBoolean = z
     throw new TypeError(`Invalid boolean: ${value}`)
   })
 
+export const AI_PROVIDER_DEFAULTS = {
+  opencodeGo: {
+    apiUrl: "https://opencode.ai/inference/go/openai/v1",
+    timeoutMs: 300000,
+  },
+  openRouter: {
+    apiUrl: "https://openrouter.ai/api/v1",
+    timeoutMs: 60000,
+  },
+} as const
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   API_BASE_URL: z.string(),
@@ -52,6 +63,14 @@ export const envSchema = z.object({
   TMDB_FILES_API_URL: z.string(),
   TMDB_IMAGE_API_URL: z.string(),
   TMDB_API_KEY: z.string(),
+
+  OPENCODE_GO_API_KEY: z.string().optional(),
+  OPENCODE_GO_API_URL: z.url().default(AI_PROVIDER_DEFAULTS.opencodeGo.apiUrl),
+  OPENCODE_GO_TIMEOUT_MS: zNumber.default(AI_PROVIDER_DEFAULTS.opencodeGo.timeoutMs),
+
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_API_URL: z.url().default(AI_PROVIDER_DEFAULTS.openRouter.apiUrl),
+  OPENROUTER_TIMEOUT_MS: zNumber.default(AI_PROVIDER_DEFAULTS.openRouter.timeoutMs),
 
   MEDIA_REVIEWS_MODERATION_REQUIRED: zBoolean.default(false),
 })

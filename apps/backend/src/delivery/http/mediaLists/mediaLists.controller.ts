@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common"
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Res, UseGuards } from "@nestjs/common"
 import { isCuid } from "@paralleldrive/cuid2"
+import { Response } from "express"
 import { AuthGuard } from "@/services/auth/guards/auth.guard"
 import { CreateMediaListDto } from "@/services/mediaLists/dto/createMediaList.dto"
 import { CreateMediaListCloneDto } from "@/services/mediaLists/dto/createMediaListClone.dto"
+import { GenerateMediaListRecommendationsDto } from "@/services/mediaLists/dto/generateMediaListRecommendations.dto"
 import { GetAllMediaListsDto } from "@/services/mediaLists/dto/getAllMediaLists.dto"
 import { GetMedialListByIdDto } from "@/services/mediaLists/dto/getMedialListById.dto"
 import { UpdateMediaListDto } from "@/services/mediaLists/dto/updateMediaList.dto"
@@ -11,13 +13,16 @@ import { OptionalUserDto, UserDto } from "@/services/users/dto/user.dto"
 import { User } from "@/services/users/user.decorator"
 import { UuidDto } from "@/shared/dto/uuid.dto"
 import { UnauthorizedError } from "@/shared/errors/core"
+import { createResponseAbortController } from "@/shared/utils/requestAbort"
 import {
   CreataMediaListLikeDocs,
   CreateMediaListDocs,
   CreateMeidaListCloneDocs,
   DeleteMediaLikeDocs,
   DeleteMediaListDocs,
+  GenerateMediaListRecommendationsDocs,
   GetMediaListByIdDocs,
+  GetMediaListRecommendationsLimitDocs,
   GetMediaListsDocs,
   MediaListsControllerDocs,
   UpdateMediaListDocs,
@@ -62,6 +67,19 @@ export class MediaListsController {
     )
   }
 
+  @Get(":id/recommendations/limit")
+  @UseGuards(AuthGuard)
+  @GetMediaListRecommendationsLimitDocs()
+  async getMediaListRecommendationsLimit(
+    @Param() params: UuidDto,
+    @User() user: UserDto,
+  ) {
+    return this.mediaListsService.getRecommendationsLimit({
+      mediaListId: params.id,
+      userId: user.id,
+    })
+  }
+
   @Post()
   @UseGuards(AuthGuard)
   @CreateMediaListDocs()
@@ -70,6 +88,35 @@ export class MediaListsController {
     @Body() body: CreateMediaListDto,
   ) {
     return this.mediaListsService.create(user?.id, body)
+  }
+
+  @Post(":id/recommendations")
+  @HttpCode(HttpStatus.OK)
+  @GenerateMediaListRecommendationsDocs()
+  @UseGuards(AuthGuard)
+  async generateMediaListRecommendations(
+    @Param() params: UuidDto,
+    @User() user: UserDto,
+    @Body() body: GenerateMediaListRecommendationsDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { signal, cleanup } = createResponseAbortController(res)
+
+    try {
+      return await this.mediaListsService.generateRecommendations({
+        mediaListId: params.id,
+        userId: user.id,
+        count: body.count,
+        sessionId: body.sessionId,
+        statuses: body.statuses,
+        mediaTypes: body.mediaTypes,
+        genres: body.genres,
+        signal,
+      })
+    }
+    finally {
+      cleanup()
+    }
   }
 
   @Post(":id/clone")

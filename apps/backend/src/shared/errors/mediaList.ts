@@ -62,3 +62,39 @@ export class MediaListSelfDislikeError extends BadArgumentsError {
     this.mediaListId = args.mediaListId
   }
 }
+
+export class MediaListEmptyForRecommendationsError extends BadArgumentsError {
+  readonly mediaListId: string
+
+  constructor(args: { mediaListId: string } & CustomErrorOptions) {
+    super(args.message ?? "Cannot generate recommendations for an empty media list.", {
+      cause: args.cause,
+      details: args.details,
+    })
+    this.mediaListId = args.mediaListId
+  }
+}
+
+export class MediaListRecommendationFiltersEmptyError extends BadArgumentsError {
+  readonly mediaListId: string
+
+  constructor(args: { mediaListId: string } & CustomErrorOptions) {
+    super(args.message ?? "No media list items match the provided recommendation filters.", {
+      cause: args.cause,
+      details: args.details,
+    })
+    this.mediaListId = args.mediaListId
+  }
+}
+
+export class MediaListMissingDetailsForRecommendationsError extends BadArgumentsError {
+  readonly mediaListId: string
+
+  constructor(args: { mediaListId: string } & CustomErrorOptions) {
+    super(args.message ?? "Cannot generate recommendations without media details.", {
+      cause: args.cause,
+      details: args.details,
+    })
+    this.mediaListId = args.mediaListId
+  }
+}

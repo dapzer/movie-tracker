@@ -91,6 +91,65 @@ export class FetchClient {
     return (await response.text()) as unknown as T
   }
 
+  private async parseErrorMessage(response: Response): Promise<string> {
+    const fallback = response.statusText || `HTTP ${response.status}`
+
+    try {
+      const trimmed = (await response.text()).trim()
+      if (!trimmed) {
+        return fallback
+      }
+
+      try {
+        const errorBody = JSON.parse(trimmed) as {
+          message?: unknown
+          error?: string | { message?: unknown }
+        } | null
+
+        const message = typeof errorBody?.message === "string"
+          ? errorBody.message
+          : typeof errorBody?.error === "string"
+            ? errorBody.error
+            : typeof errorBody?.error?.message === "string"
+              ? errorBody.error.message
+              : undefined
+
+        return message || fallback
+      }
+      catch {
+        if (trimmed.startsWith("<")) {
+          return fallback
+        }
+
+        return trimmed.slice(0, 300)
+      }
+    }
+    catch {
+      return fallback
+    }
+  }
+
+  private waitForRetryDelay(delayMs: number, signal?: AbortSignal | null): Promise<void> {
+    if (signal?.aborted) {
+      return Promise.reject(signal.reason ?? new Error("Request aborted"))
+    }
+
+    return new Promise((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout>
+      const onAbort = () => {
+        clearTimeout(timer)
+        reject(signal?.reason ?? new Error("Request aborted"))
+      }
+
+      timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort)
+        resolve()
+      }, delayMs)
+
+      signal?.addEventListener("abort", onAbort, { once: true })
+    })
+  }
+
   private async request<T>(
     endpoint: string,
     method: RequestInit["method"],
@@ -124,15 +183,15 @@ export class FetchClient {
         return this.parseResponse<T>(response)
       }
 
-      const errorBody = await response.json() as { message: string } | undefined
-      const error = new FetchError(response.status, errorBody?.message || response.statusText, Object.fromEntries(response.headers))
+      const errorMessage = await this.parseErrorMessage(response)
+      const error = new FetchError(response.status, errorMessage, Object.fromEntries(response.headers))
       const retryRule = this.resolveRetryRule(error, retries)
 
       if (!retryRule || attempt >= retryRule.retries) {
         throw error
       }
 
-      await new Promise(resolve => setTimeout(resolve, this.getRetryDelay(retryRule, attempt, error)))
+      await this.waitForRetryDelay(this.getRetryDelay(retryRule, attempt, error), config.signal)
       attempt += 1
     }
   }

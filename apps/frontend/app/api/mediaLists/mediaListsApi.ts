@@ -1,7 +1,8 @@
-import type { MediaListLikeType, MediaListType, MediaListUpdateBodyType } from "@movie-tracker/types"
+import type { MediaListLikeType, MediaListRecommendationsLimitType, MediaListType, MediaListUpdateBodyType, RecommendationResponseType } from "@movie-tracker/types"
 import type { RequestOptions } from "@movie-tracker/utils"
 import type {
   MediaListCreateCloneApiTypes,
+  MediaListGenerateRecommendationsApiTypes,
   MediaListsGetApiTypes,
   MediaListUpdateApiTypes,
 } from "~/api/mediaLists/mediaListsApiTypes"
@@ -27,6 +28,14 @@ export async function createMediaListsApi(body: MediaListUpdateBodyType) {
 
 export async function createMediaListsCloneApi(id: string, body: MediaListCreateCloneApiTypes) {
   return api.post<MediaListType>(`media-lists/${id}/clone`, body)
+}
+
+export async function generateMediaListRecommendationsApi(mediaListId: string, body: MediaListGenerateRecommendationsApiTypes, options?: RequestOptions) {
+  return api.post<RecommendationResponseType>(`media-lists/${mediaListId}/recommendations`, body, options)
+}
+
+export async function getMediaListRecommendationsLimitApi(mediaListId: string, options?: RequestOptions) {
+  return api.get<MediaListRecommendationsLimitType>(`media-lists/${mediaListId}/recommendations/limit`, options)
 }
 
 export async function deleteMediaListsApi(mediaListId: string) {

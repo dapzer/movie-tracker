@@ -1,5 +1,5 @@
 import type { TmdbPersonType } from "@movie-tracker/types"
-import type { Ref } from "vue"
+import type { MaybeRefOrGetter, Ref } from "vue"
 import type {
   TmdbDefaultQueriesType,
   TmdbDiscoverMovieQueriesType,
@@ -35,7 +35,7 @@ import {
 } from "~/api/tmdb/tmdbApi"
 import { TmdbQueryKeys } from "~/api/tmdb/tmdbApiQueryKeys"
 
-export function useGetTmdbMovieDetailsApi(queries: Ref<TmdbDefaultQueriesType>, enabled?: boolean) {
+export function useGetTmdbMovieDetailsApi(queries: Ref<TmdbDefaultQueriesType>, enabled?: MaybeRefOrGetter<boolean>) {
   return useQuery({
     queryKey: [
       TmdbQueryKeys.GET_DETAILS,

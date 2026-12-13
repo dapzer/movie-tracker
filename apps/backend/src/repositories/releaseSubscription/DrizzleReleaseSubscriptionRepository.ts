@@ -30,6 +30,7 @@ export class DrizzleReleaseSubscriptionRepository implements ReleaseSubscription
       mediaType: MediaTypeEnum[data.mediaType.toUpperCase()],
       score: data.score ? Number(data.score) : 0,
       releaseDate: data.releaseDate || undefined,
+      duration: data.duration ?? undefined,
       en: data.en as unknown as MediaDetailsInfoType,
       ru: data.ru as unknown as MediaDetailsInfoType,
       status: data.status,

@@ -11,6 +11,7 @@ import { UiIcon } from "~/shared/ui/UiIcon"
 interface MovieHoverMenuProps {
   mediaId: number
   mediaType: MediaTypeEnum | TmdbMediaTypeEnum
+  title?: string
 }
 
 const props = defineProps<MovieHoverMenuProps>()
@@ -60,6 +61,7 @@ function onOpenButtonClicked() {
     hide-trigger
     :media-type="props.mediaType as TmdbMediaTypeEnum"
     :media-id="props.mediaId"
+    :title="props.title"
   />
 </template>
 

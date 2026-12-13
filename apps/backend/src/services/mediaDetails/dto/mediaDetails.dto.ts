@@ -24,6 +24,7 @@ const mediaDetailsInfoSeasonSchema = z.object({
 const mediaDetailsInfoSchema = z.object({
   title: z.string().meta({ example: "Inception" }),
   originalTitle: z.string().meta({ example: "Inception" }),
+  overview: z.string().meta({ example: "A thief who steals corporate secrets through dream-sharing technology." }),
   poster: z.string().meta({ example: "/poster.jpg" }),
   seasons: z.array(mediaDetailsInfoSeasonSchema).optional(),
 })
@@ -36,6 +37,7 @@ const mediaDetailsSchema = z.object({
   genres: z.array(z.number()).meta({ example: [28, 12] }),
   status: z.string().optional().meta({ example: "Released" }),
   releaseDate: z.string().optional().meta({ example: "2010-07-16" }),
+  duration: z.number().optional().meta({ example: 148, description: "Duration in minutes" }),
   en: mediaDetailsInfoSchema,
   ru: mediaDetailsInfoSchema,
   createdAt: zDateTimeString.meta({ format: "date-time", example: "2026-04-28T12:34:56.000Z" }),

@@ -8,7 +8,10 @@ import {
   mediaLists,
   mediaListViews,
   mediaRatings,
+  mediaRecommendations,
   notifications,
+  recommendationSessions,
+  recommendationTokenUsages,
   releaseSubscriptions,
   trackingData,
   tvEpisodeWatches,
@@ -51,6 +54,39 @@ export const usersRelations = relations(users, ({ many }) => ({
   tvWatchCycles: many(tvWatchCycles),
   tvEpisodeWatches: many(tvEpisodeWatches),
   dataImports: many(dataImports),
+  recommendationSessions: many(recommendationSessions),
+  recommendationTokenUsages: many(recommendationTokenUsages),
+}))
+
+export const recommendationSessionsRelations = relations(recommendationSessions, ({ one, many }) => ({
+  user: one(users, {
+    fields: [recommendationSessions.userId],
+    references: [users.id],
+  }),
+  recommendations: many(mediaRecommendations),
+  tokenUsages: many(recommendationTokenUsages),
+}))
+
+export const recommendationTokenUsagesRelations = relations(recommendationTokenUsages, ({ one }) => ({
+  user: one(users, {
+    fields: [recommendationTokenUsages.userId],
+    references: [users.id],
+  }),
+  session: one(recommendationSessions, {
+    fields: [recommendationTokenUsages.sessionId],
+    references: [recommendationSessions.id],
+  }),
+}))
+
+export const mediaRecommendationsRelations = relations(mediaRecommendations, ({ one }) => ({
+  session: one(recommendationSessions, {
+    fields: [mediaRecommendations.sessionId],
+    references: [recommendationSessions.id],
+  }),
+  mediaDetail: one(mediaDetails, {
+    fields: [mediaRecommendations.mediaDetailsId],
+    references: [mediaDetails.id],
+  }),
 }))
 
 export const dataImportsRelations = relations(dataImports, ({ one }) => ({
@@ -105,6 +141,7 @@ export const mediaDetailsRelations = relations(mediaDetails, ({ many }) => ({
   mediaItems: many(mediaItems),
   mediaRatings: many(mediaRatings),
   releaseSubscriptions: many(releaseSubscriptions),
+  mediaRecommendations: many(mediaRecommendations),
   tvEpisodeWatches: many(tvEpisodeWatches),
 }))
 

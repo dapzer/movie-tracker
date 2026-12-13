@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MediaListType, UserPublicType, UserType } from "@movie-tracker/types"
+import { NuxtLink } from "#components"
 import { useLocalePath } from "#i18n"
 import { useI18n } from "#imports"
 import { useClipboard } from "@vueuse/core"
@@ -154,6 +155,20 @@ async function handleLike() {
         </template>
       </CloneMediaListModal>
 
+      <UiButton
+        v-if="props.isUserListOwner"
+        :as="NuxtLink"
+        :to="localePath(`/lists/details/${props.mediaList.humanFriendlyId}/recommendations`)"
+        with-icon
+        variant="text"
+      >
+        <UiIcon
+          name="icon:sparkle"
+          :size="16"
+        />
+        {{ t("mediaList.recommendations.action") }}
+      </UiButton>
+
       <EditMediaListModal
         v-if="props.isUserListOwner"
         :media-list="props.mediaList"
@@ -216,7 +231,8 @@ async function handleLike() {
     flex-wrap: wrap;
   }
 
-  & button {
+  & button,
+  & a {
     color: var(--c-white-75);
 
     &:focus,

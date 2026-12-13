@@ -22,6 +22,7 @@ const props = defineProps<MovieDetailsActionsProps>()
     <MediaListSelectorModal
       :media-id="props.mediaId"
       :media-type="props.mediaType"
+      :title="props.title"
     />
     <MediaDetailsRatingSelector
       v-if="!props.hideRating"

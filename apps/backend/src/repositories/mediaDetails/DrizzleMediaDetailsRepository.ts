@@ -22,6 +22,7 @@ implements MediaDetailsRepositoryInterface {
       mediaType: MediaTypeEnum[data.mediaType.toUpperCase() as keyof typeof MediaTypeEnum],
       score: data.score ? Number(data.score) : 0,
       releaseDate: data.releaseDate || undefined,
+      duration: data.duration ?? undefined,
       genres: data.genres,
       status: data.status,
       en: data.en as MediaDetailsInfoType,
@@ -41,6 +42,7 @@ implements MediaDetailsRepositoryInterface {
         genres: args.genres,
         status: args.status,
         releaseDate: args.releaseDate,
+        duration: args.duration,
         ru: args.ru,
         en: args.en,
       })
@@ -57,6 +59,7 @@ implements MediaDetailsRepositoryInterface {
         genres: args.genres,
         status: args.status,
         releaseDate: args.releaseDate,
+        duration: args.duration,
         ru: args.ru,
         en: args.en,
       })

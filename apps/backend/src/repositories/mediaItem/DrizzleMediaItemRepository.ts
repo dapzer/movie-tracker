@@ -58,6 +58,7 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
             mediaId: args.mediaDetails.mediaId,
             score: args.mediaDetails.score ? Number(args.mediaDetails.score) : 0,
             releaseDate: args.mediaDetails.releaseDate || undefined,
+            duration: args.mediaDetails.duration ?? undefined,
             status: args.mediaDetails.status,
             genres: args.mediaDetails.genres,
             ru: args.mediaDetails.ru,
@@ -278,7 +279,10 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
       : sql`false`
 
     const conditions = [eq(mediaItems.mediaListId, args.mediaListId)]
-    if (args.status) {
+    if (args.statuses?.length) {
+      conditions.push(inArray(trackingData.currentStatus, args.statuses))
+    }
+    else if (args.status) {
       conditions.push(eq(trackingData.currentStatus, args.status))
     }
     if (searchCondition) {
@@ -316,15 +320,18 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
       ? itemsWithLimit.offset(args.offset)
       : itemsWithLimit
 
-    const [items, [totalCountResult]] = await Promise.all([
+    const isUnpaginated = (args.withoutLimit || typeof args.limit !== "number") && typeof args.offset !== "number"
+    const [items, totalCountRows] = await Promise.all([
       itemsWithPagination,
-      this.drizzle.client
-        .select({ count: count() })
-        .from(mediaItems)
-        .leftJoin(mediaDetails, eq(mediaDetails.id, mediaItems.mediaDetailsId))
-        .leftJoin(trackingData, eq(trackingData.mediaItemId, mediaItems.id))
-        .leftJoin(mediaRatings, mediaRatingsJoinCondition)
-        .where(and(...conditions)),
+      isUnpaginated
+        ? Promise.resolve(undefined)
+        : this.drizzle.client
+            .select({ count: count() })
+            .from(mediaItems)
+            .leftJoin(mediaDetails, eq(mediaDetails.id, mediaItems.mediaDetailsId))
+            .leftJoin(trackingData, eq(trackingData.mediaItemId, mediaItems.id))
+            .leftJoin(mediaRatings, mediaRatingsJoinCondition)
+            .where(and(...conditions)),
     ])
 
     return {
@@ -332,7 +339,7 @@ export class DrizzleMediaItemRepository implements MediaItemRepositoryInterface 
         mediaItem: item.mediaItem,
         mediaDetails: item.mediaDetails,
       })),
-      totalCount: totalCountResult.count ?? 0,
+      totalCount: isUnpaginated ? items.length : (totalCountRows?.[0]?.count ?? 0),
     }
   }
 

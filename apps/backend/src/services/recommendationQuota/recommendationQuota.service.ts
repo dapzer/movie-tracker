@@ -1,0 +1,124 @@
+import { RecommendationLimitType } from "@movie-tracker/types"
+import { ThrottlerStorageRedisService } from "@nest-lab/throttler-storage-redis"
+import { Injectable } from "@nestjs/common"
+import { InjectThrottlerStorage } from "@nestjs/throttler"
+import {
+  RECOMMENDATION_QUOTA_SCOPES,
+  RecommendationQuotaScope,
+} from "@/services/recommendationQuota/recommendationQuota.constants"
+import { RecommendationRateLimitExceededError } from "@/shared/errors/recommendation"
+
+const RESERVE_QUOTA_LUA = `
+local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+local limit = tonumber(ARGV[1])
+local ttl = tonumber(ARGV[2])
+if current >= limit then
+  local pttl = redis.call('PTTL', KEYS[1])
+  return {0, current, pttl}
+end
+local next = redis.call('INCR', KEYS[1])
+local pttl = redis.call('PTTL', KEYS[1])
+if pttl < 0 then
+  redis.call('PEXPIRE', KEYS[1], ttl)
+  pttl = ttl
+end
+return {1, next, pttl}
+`
+
+const REFUND_QUOTA_LUA = `
+local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+if current <= 1 then
+  redis.call('DEL', KEYS[1])
+  return 0
+end
+return redis.call('DECR', KEYS[1])
+`
+
+export interface RecommendationQuotaKeyArgs {
+  userId: string
+  scope: RecommendationQuotaScope
+}
+
+@Injectable()
+export class RecommendationQuotaService {
+  constructor(
+    @InjectThrottlerStorage()
+    private readonly throttlerStorage: ThrottlerStorageRedisService,
+  ) {}
+
+  private buildQuotaKey(args: RecommendationQuotaKeyArgs): string {
+    return `recommendations:limit:${args.scope}:${args.userId}`
+  }
+
+  private async reserve(args: RecommendationQuotaKeyArgs): Promise<void> {
+    const policy = RECOMMENDATION_QUOTA_SCOPES[args.scope]
+    const key = this.buildQuotaKey(args)
+    const [allowed, , rawPttl] = await this.throttlerStorage.redis.call(
+      "EVAL",
+      RESERVE_QUOTA_LUA,
+      "1",
+      key,
+      String(policy.limit),
+      String(policy.ttl),
+    ) as [number, number, number]
+
+    if (!allowed) {
+      const pttl = Number(rawPttl)
+      const resetIn = pttl > 0 ? pttl : policy.ttl
+      throw new RecommendationRateLimitExceededError({
+        userId: args.userId,
+        scope: args.scope,
+        limit: policy.limit,
+        resetAt: new Date(Date.now() + resetIn).toISOString(),
+      })
+    }
+  }
+
+  private async refund(args: RecommendationQuotaKeyArgs): Promise<void> {
+    try {
+      const key = this.buildQuotaKey(args)
+      await this.throttlerStorage.redis.call("EVAL", REFUND_QUOTA_LUA, "1", key)
+    }
+    catch {
+      // Ignore refund errors to preserve the original failure
+    }
+  }
+
+  async withQuota<T>(
+    args: RecommendationQuotaKeyArgs & { shouldRefund?: (error: unknown) => boolean },
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    await this.reserve(args)
+
+    try {
+      return await fn()
+    }
+    catch (error) {
+      if (args.shouldRefund ? args.shouldRefund(error) : true) {
+        await this.refund(args)
+      }
+      throw error
+    }
+  }
+
+  async getLimit(args: RecommendationQuotaKeyArgs): Promise<RecommendationLimitType> {
+    const policy = RECOMMENDATION_QUOTA_SCOPES[args.scope]
+    const key = this.buildQuotaKey(args)
+    const redis = this.throttlerStorage.redis
+    const [rawHits, rawTtl] = await Promise.all([
+      redis.call("GET", key),
+      redis.call("PTTL", key),
+    ])
+
+    const hits = Math.max(0, Number(rawHits ?? 0))
+    const remaining = Math.max(0, policy.limit - hits)
+    const ttl = Number(rawTtl)
+    const resetIn = ttl > 0 ? ttl : policy.ttl
+
+    return {
+      limit: policy.limit,
+      remaining,
+      resetAt: new Date(Date.now() + resetIn).toISOString(),
+    }
+  }
+}

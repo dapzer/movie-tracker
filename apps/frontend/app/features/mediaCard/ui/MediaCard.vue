@@ -78,6 +78,7 @@ const createdDate = computed(() => {
       <MovieHoverMenu
         :media-id="props.mediaItem.mediaId"
         :media-type="props.mediaItem.mediaType"
+        :title="details?.title || details?.originalTitle"
       />
     </template>
     <template

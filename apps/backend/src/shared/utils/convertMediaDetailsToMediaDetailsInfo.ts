@@ -5,6 +5,7 @@ export function convertMediaDetailsToMediaDetailsInfo(data: TmdbDetailsWithSeaso
   return {
     originalTitle: data.details?.original_title || data.details?.original_name,
     title: data.details?.title || data.details?.name,
+    overview: data.details?.overview,
     poster: data.details?.poster_path,
     seasons: getSeasons(data),
   }
