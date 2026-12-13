@@ -36,6 +36,7 @@ function openAddToListModal() {
 const mediaDetails = computed(() => props.recommendation.mediaDetails)
 const details = computed(() => getCurrentMediaDetails(mediaDetails.value, locale.value))
 const title = computed(() => details.value?.title || details.value?.originalTitle || props.recommendation.title)
+const description = computed(() => details.value?.overview)
 const mediaId = computed(() => mediaDetails.value?.mediaId)
 const linkUrl = computed(() => {
   return mediaId.value ? localePath(`/details/${props.recommendation.mediaType}/${mediaId.value}`) : ""
@@ -152,10 +153,11 @@ const runtime = computed(() => {
       </div>
 
       <UiTypography
-        :class="$style.reason"
+        v-if="description"
+        :class="$style.description"
         variant="description"
       >
-        {{ props.recommendation.reason }}
+        {{ description }}
       </UiTypography>
 
       <div
@@ -293,7 +295,7 @@ const runtime = computed(() => {
   min-width: 0;
 }
 
-.reason {
+.description {
   @include multiLineEllipsis(4);
   flex: 1;
   padding-right: 4px;
@@ -355,7 +357,7 @@ const runtime = computed(() => {
     gap: 8px;
   }
 
-  .reason {
+  .description {
     @include multiLineEllipsis(3);
   }
 }
