@@ -190,6 +190,7 @@ const runtime = computed(() => {
       hide-trigger
       :media-id="mediaId"
       :media-type="props.recommendation.mediaType"
+      :title="title"
     />
   </article>
 </template>

@@ -71,6 +71,7 @@ const mediaDetailsUrl = computed(() => {
             :class="$style.hoverMenu"
             :media-id="props.mediaReview.mediaId"
             :media-type="props.mediaReview.mediaType"
+            :title="mediaTitle"
           />
         </div>
       </div>

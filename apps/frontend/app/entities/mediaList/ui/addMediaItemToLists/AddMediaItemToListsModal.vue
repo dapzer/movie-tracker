@@ -10,11 +10,12 @@ import { UiModal } from "~/shared/ui/UiModal"
 interface AddMediaItemToListsModalProps {
   mediaId: number
   mediaType: TmdbMediaTypeEnum | MediaTypeEnum
+  title?: string
 }
 
 const props = defineProps<AddMediaItemToListsModalProps>()
 const model = defineModel<boolean>()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const { isMobile } = useIsMobile()
 
 const queries = computed(() => ({
@@ -23,7 +24,20 @@ const queries = computed(() => ({
   language: locale.value,
 }))
 
-const tmdbGetMovieDetailsApi = useGetTmdbMovieDetailsApi(queries, model.value)
+const isDetailsQueryEnabled = computed(() => Boolean(model.value) && !props.title)
+const tmdbGetMovieDetailsApi = useGetTmdbMovieDetailsApi(queries, isDetailsQueryEnabled)
+
+const mediaTitle = computed(() => {
+  return props.title || tmdbGetMovieDetailsApi.data.value?.title || tmdbGetMovieDetailsApi.data.value?.name || ""
+})
+
+const modalTitle = computed(() => {
+  if (!mediaTitle.value) {
+    return t("mediaList.addToList")
+  }
+
+  return t("mediaList.addToListTitle", { title: mediaTitle.value })
+})
 </script>
 
 <template>
@@ -31,7 +45,7 @@ const tmdbGetMovieDetailsApi = useGetTmdbMovieDetailsApi(queries, model.value)
     <UiModal
       v-if="!isMobile"
       v-model="model"
-      :title="$t('mediaList.addToListTitle', { title: tmdbGetMovieDetailsApi.data?.value?.title || tmdbGetMovieDetailsApi.data?.value?.name })"
+      :title="modalTitle"
       :max-width="495"
     >
       <template #content>
@@ -49,7 +63,7 @@ const tmdbGetMovieDetailsApi = useGetTmdbMovieDetailsApi(queries, model.value)
     <UiBottomDrawer
       v-else
       v-model="model"
-      :title="$t('mediaList.addToListTitle', { title: tmdbGetMovieDetailsApi.data?.value?.title || tmdbGetMovieDetailsApi.data?.value?.name })"
+      :title="modalTitle"
     >
       <template #content>
         <AddMediaItemToListsForm

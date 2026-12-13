@@ -12,6 +12,7 @@ import { UiIcon } from "~/shared/ui/UiIcon"
 interface MediaListSelectorItemProps {
   mediaId: number
   mediaType: TmdbMediaTypeEnum | MediaTypeEnum
+  title?: string
   hideTrigger?: boolean
 }
 
@@ -56,6 +57,7 @@ function onOpenButtonClicked() {
     v-model="isOpenModal"
     :media-id="props.mediaId"
     :media-type="props.mediaType"
+    :title="props.title"
   >
     <template #action>
       <MediaListsLimitTooltip>
