@@ -1,1 +1,0 @@
-ALTER TABLE "media_details" ADD COLUMN "duration" integer;
