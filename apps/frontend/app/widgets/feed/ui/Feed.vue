@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import type { GetCommunityListsNewestQueries } from "@movie-tracker/types"
 import type { GetRecentlyCreatedMediaRatingsArgs } from "~/api/mediaRatings/mediaRatingsApiTypes"
 import type { GetMediaReviewsListArgs } from "~/api/mediaReviews/mediaReviewsApiTypes"
 import type { TmdbDiscoverMovieQueriesType, TmdbDiscoverTvQueriesType } from "~/api/tmdb/tmdbApiTypes"
 import { useLocalePath } from "#i18n"
 import { computed, useI18n } from "#imports"
 import { MediaTypeEnum, TmdbTvGenresEnum } from "@movie-tracker/types"
+import { useGetCommunityListsNewestApi } from "~/api/communityLists/useCommunityListsApi"
 import { useMediaRatingsGetRecentlyCreatedApi } from "~/api/mediaRatings/useMediaRatingsApi"
 import { useGetMediaReviewsListApi } from "~/api/mediaReviews/useMediaReviewsApi"
 import { useGetTmdbDiscoverMovieApi, useGetTmdbDiscoverTvApi, useGetTmdbPopularListApi } from "~/api/tmdb/useTmdbApi"
@@ -13,6 +15,7 @@ import { MovieCardWithHoverMenu } from "~/features/movieCardWithHoverMenu"
 import { getNextThirtyDaysWithoutTime, getTodayWithoutTime } from "~/shared/constants/dates"
 import { UiMediaCardSkeleton } from "~/shared/ui/UiCard"
 import { UiContainer } from "~/shared/ui/UiContainer"
+import FeedCommunityLists from "~/widgets/feed/ui/FeedCommunityLists.vue"
 import FeedItem from "~/widgets/feed/ui/FeedItem.vue"
 import FeedMediaReviews from "~/widgets/feed/ui/FeedMediaReviews.vue"
 
@@ -82,6 +85,13 @@ const mediaReviewsQueries = computed<GetMediaReviewsListArgs>(() => {
   }
 })
 
+const newestCommunityListsQueries = computed<GetCommunityListsNewestQueries>(() => {
+  return {
+    limit: 20,
+    offset: 0,
+  }
+})
+
 const getTmdbMoviePopularListApi = useGetTmdbPopularListApi(movieQueries)
 const getTmdbTvPopularListApi = useGetTmdbPopularListApi(tvQueries)
 const getTmdbUpcomingMoviesApi = useGetTmdbDiscoverMovieApi(upcomingMoviesQueries)
@@ -89,6 +99,7 @@ const getTmdbTvOnTheAirApi = useGetTmdbDiscoverTvApi(tvOnTheAirQueries)
 const getTmdbTvAiringTodayApi = useGetTmdbDiscoverTvApi(tvAiringTodayQueries)
 const getMediaRatingsGetRecentlyCreatedApi = useMediaRatingsGetRecentlyCreatedApi(mediaRatingQueries)
 const getMediaReviewsListApi = useGetMediaReviewsListApi(mediaReviewsQueries)
+const getCommunityListsNewestApi = useGetCommunityListsNewestApi(newestCommunityListsQueries)
 
 await Promise.all([
   getTmdbMoviePopularListApi.suspense(),
@@ -98,6 +109,7 @@ await Promise.all([
   getTmdbTvAiringTodayApi.suspense(),
   getMediaRatingsGetRecentlyCreatedApi.suspense(),
   getMediaReviewsListApi.suspense(),
+  getCommunityListsNewestApi.suspense(),
 ])
 </script>
 
@@ -168,6 +180,12 @@ await Promise.all([
       v-if="!!getMediaReviewsListApi.data.value?.totalCount || getMediaReviewsListApi.isPending.value"
       :media-reviews="getMediaReviewsListApi.data.value?.items"
       :is-loading="getMediaReviewsListApi.isPending.value"
+    />
+
+    <FeedCommunityLists
+      v-if="!!getCommunityListsNewestApi.data.value?.totalCount || getCommunityListsNewestApi.isPending.value"
+      :media-lists="getCommunityListsNewestApi.data.value?.items"
+      :is-loading="getCommunityListsNewestApi.isPending.value"
     />
 
     <FeedItem

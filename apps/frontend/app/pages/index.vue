@@ -1,10 +1,8 @@
 <script lang="ts" setup>
 import { Feed } from "~/widgets/feed"
-import { Hero } from "~/widgets/hero"
 </script>
 
 <template>
-  <Hero />
   <Feed :class="$style.feed" />
 </template>
 
