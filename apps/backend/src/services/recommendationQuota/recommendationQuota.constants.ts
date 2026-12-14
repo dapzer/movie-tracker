@@ -1,7 +1,7 @@
 import { getMillisecondsFromMins } from "@movie-tracker/utils"
 
 export const RECOMMENDATION_QUOTA_LIMIT = 5
-export const RECOMMENDATION_QUOTA_TTL = getMillisecondsFromMins(15)
+export const RECOMMENDATION_QUOTA_TTL = getMillisecondsFromMins(30)
 
 export const RECOMMENDATION_QUOTA_SCOPES = {
   "default": {
