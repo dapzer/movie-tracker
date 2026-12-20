@@ -50,22 +50,27 @@ const createdDate = computed(() => {
     <template
       #imageOverlay
     >
-      <UiButton
+      <div
         v-if="!props.hideTrackingMenu"
-        type="button"
-        scheme="glass"
-        size="medium"
-        with-icon
-        :class="$style.managementButton"
-        @click="isTrackingMenuOpen = true"
+        :class="$style.managementButtonSafeArea"
+        @click.stop
       >
-        <UiIcon
-          name="icon:management"
-          :size="18"
-          block
-        />
-        <span>{{ $t("mediaItem.management") }}</span>
-      </UiButton>
+        <UiButton
+          type="button"
+          scheme="glass"
+          size="medium"
+          with-icon
+          :class="$style.managementButton"
+          @click="isTrackingMenuOpen = true"
+        >
+          <UiIcon
+            name="icon:management"
+            :size="18"
+            block
+          />
+          <span :class="$style.managementLabel">{{ $t("mediaItem.management") }}</span>
+        </UiButton>
+      </div>
       <MediaCardManagementMenuDrawer
         v-if="!props.hideTrackingMenu"
         v-model="isTrackingMenuOpen"
@@ -113,6 +118,16 @@ const createdDate = computed(() => {
       .rating button {
         --action-display: flex !important;
       }
+
+      .managementButton {
+        gap: 4px;
+        padding: 0 10px;
+      }
+
+      .managementLabel {
+        max-width: 120px;
+        opacity: 1;
+      }
     }
   }
 
@@ -126,26 +141,36 @@ const createdDate = computed(() => {
   position: absolute;
   top: 14px;
   left: 14px;
-  z-index: 2;
 
   button {
     --action-display: none;
   }
 }
 
-.managementButton {
+.managementButtonSafeArea {
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 6px;
+  right: 0;
+  bottom: 0;
   z-index: 2;
-  width: auto;
-  height: 36px;
-  font-size: var(--fs-label-small);
-  line-height: var(--lh-label-small);
+  padding: 6px;
+  max-width: 100%;
+}
 
-  span {
-    @include ellipsisText();
-  }
+.managementButton {
+  min-width: 36px;
+  max-width: 100%;
+  height: 36px;
+  padding: 0;
+  gap: 0;
+  font-size: var(--fs-label-small);
+  transition: 0.18s ease;
+  border-radius: var(--s-border-radius-huge);
+}
+
+.managementLabel {
+  @include ellipsisText();
+  max-width: 0;
+  opacity: 0;
+  transition: 0.18s ease;
 }
 </style>
