@@ -48,4 +48,5 @@ jobs:
     database: movietracker
     storage: s3
     schedule:
+      start: "+0"
       interval: 480
