@@ -4,7 +4,7 @@ import type { ComponentOrTag } from "~/shared/types/ComponentOrTag"
 export type UiButtonVariant = "default" | "boxed" | "outlined" | "text" | "icon" | "rounded" | "textIcon"
 export type UiButtonSize = "small" | "medium" | "large"
 export type UiButtonScheme = "default" | "primary" | "secondary" | "secondary-light" | "tertiary" | "link" | "gold"
-  | "gray" | "light-gray" | "medium-gray"
+  | "gray" | "light-gray" | "medium-gray" | "glass"
 
 interface UiButtonProps {
   variant?: UiButtonVariant
@@ -35,6 +35,7 @@ const props = withDefaults(defineProps<UiButtonProps>(), {
       [$style.gray]: props.scheme === 'gray',
       [$style.lightGray]: props.scheme === 'light-gray',
       [$style.mediumGray]: props.scheme === 'medium-gray',
+      [$style.glass]: props.scheme === 'glass',
       [$style.link]: props.scheme === 'link',
       [$style.boxed]: props.variant === 'boxed',
       [$style.text]: props.variant === 'text',
@@ -160,6 +161,20 @@ const props = withDefaults(defineProps<UiButtonProps>(), {
       &:active,
       &:hover {
         background: var(--c-white-10);
+      }
+    }
+
+    &.glass {
+      color: var(--c-text);
+      background: var(--c-main-background-70);
+      border: 1px solid var(--c-white-18);
+      backdrop-filter: blur(10px);
+
+      &:focus,
+      &:active,
+      &:hover {
+        background: var(--c-main-background-90);
+        border-color: var(--c-white-25);
       }
     }
 
