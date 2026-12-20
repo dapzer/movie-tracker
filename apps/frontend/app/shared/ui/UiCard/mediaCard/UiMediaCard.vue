@@ -18,6 +18,7 @@ interface UiMediaCardProps {
 const props = withDefaults(defineProps<UiMediaCardProps>(), {
   width: 195,
 })
+const slots = defineSlots()
 </script>
 
 <template>
@@ -38,6 +39,13 @@ const props = withDefaults(defineProps<UiMediaCardProps>(), {
         :fetchpriority="props.priority ? 'high' : undefined"
         :alt="`${props.title} poster`"
       />
+    </template>
+
+    <template
+      v-if="slots.imageOverlay"
+      #imageOverlay
+    >
+      <slot name="imageOverlay" />
     </template>
 
     <template #content>

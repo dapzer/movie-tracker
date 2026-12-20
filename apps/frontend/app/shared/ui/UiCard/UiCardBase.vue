@@ -31,13 +31,17 @@ const slots = defineSlots()
       <slot name="precontent" />
     </template>
 
-    <component
-      :is="!!props.linkUrl ? NuxtLink : 'div'"
-      :class="$style.imageWrapper"
-      :href="props.linkUrl ?? ''"
-    >
-      <slot name="image" />
-    </component>
+    <div :class="$style.imageContainer">
+      <component
+        :is="!!props.linkUrl ? NuxtLink : 'div'"
+        :class="$style.imageWrapper"
+        :href="props.linkUrl ?? ''"
+      >
+        <slot name="image" />
+      </component>
+
+      <slot name="imageOverlay" />
+    </div>
 
     <div :class="$style.info">
       <slot name="content" />
@@ -62,7 +66,7 @@ const slots = defineSlots()
       flex-direction: row;
       align-items: stretch;
 
-      .imageWrapper {
+      .imageContainer {
         max-width: var(--imageMaxWidth);
       }
 
@@ -74,6 +78,13 @@ const slots = defineSlots()
 
     &.fullHeight {
       height: 100%;
+    }
+
+    .imageContainer {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: fit-content;
     }
 
     .imageWrapper {

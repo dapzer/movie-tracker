@@ -47,6 +47,38 @@ const createdDate = computed(() => {
     :priority="props.priority"
     fallback-image-src="/defaultMoviePoster.svg"
   >
+    <template
+      #imageOverlay
+    >
+      <UiButton
+        v-if="!props.hideTrackingMenu"
+        type="button"
+        scheme="glass"
+        size="medium"
+        with-icon
+        :class="$style.managementButton"
+        @click="isTrackingMenuOpen = true"
+      >
+        <UiIcon
+          name="icon:management"
+          :size="18"
+          block
+        />
+        <span>{{ $t("mediaItem.management") }}</span>
+      </UiButton>
+      <MediaCardManagementMenuDrawer
+        v-if="!props.hideTrackingMenu"
+        v-model="isTrackingMenuOpen"
+        :media-item="props.mediaItem"
+      />
+      <MovieHoverMenu
+        :class="$style.hoverMenu"
+        :media-id="props.mediaItem.mediaId"
+        :media-type="props.mediaItem.mediaType"
+        :title="details?.title || details?.originalTitle"
+      />
+    </template>
+
     <template #description>
       <NuxtTime
         v-if="createdDate"
@@ -55,30 +87,6 @@ const createdDate = computed(() => {
         month="short"
         day="numeric"
         year="numeric"
-      />
-    </template>
-
-    <template
-      v-if="!props.hideTrackingMenu"
-      #control
-    >
-      <UiButton
-        variant="textIcon"
-        @click="isTrackingMenuOpen = true"
-      >
-        <UiIcon
-          name="icon:management"
-          :size="20"
-        />
-        <MediaCardManagementMenuDrawer
-          v-model="isTrackingMenuOpen"
-          :media-item="props.mediaItem"
-        />
-      </UiButton>
-      <MovieHoverMenu
-        :media-id="props.mediaItem.mediaId"
-        :media-type="props.mediaItem.mediaType"
-        :title="details?.title || details?.originalTitle"
       />
     </template>
     <template
@@ -107,15 +115,37 @@ const createdDate = computed(() => {
       }
     }
   }
+
+  .hoverMenu {
+    top: 0;
+    right: 8px;
+  }
 }
 
 .rating {
   position: absolute;
   top: 14px;
   left: 14px;
+  z-index: 2;
 
   button {
     --action-display: none;
+  }
+}
+
+.managementButton {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  width: auto;
+  height: 36px;
+  font-size: var(--fs-label-small);
+  line-height: var(--lh-label-small);
+
+  span {
+    @include ellipsisText();
   }
 }
 </style>

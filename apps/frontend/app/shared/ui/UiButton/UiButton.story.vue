@@ -30,6 +30,7 @@ const schemeOptions: Option[] = ([
   "secondary",
   "tertiary",
   "gold",
+  "glass",
   "link",
 ] as UiButtonScheme[]).map((el) => {
   return {
