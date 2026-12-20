@@ -41,6 +41,7 @@ export interface MediaItemTrackingDataType {
 }
 
 export const MEDIA_ITEM_TRACKING_NOTE_MAX_LENGTH = 2500
+export const MEDIA_LIST_ITEMS_PAGE_LIMIT = 24
 
 export interface MediaItemSiteToViewType {
   url: string

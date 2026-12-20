@@ -1,4 +1,5 @@
 import {
+  MEDIA_LIST_ITEMS_PAGE_LIMIT,
   MediaItemStatusNameEnum,
   MediaTypeEnum,
   SortOrderEnum,
@@ -21,6 +22,13 @@ const releaseYearTupleSchema = z
   .transform(values => [values[0], values[1]] as [number | undefined, number | undefined])
 
 const getMediaItemsByListIdQuerySchema = PaginationDto.schema.extend({
+  limit: z.coerce
+    .number()
+    .min(1)
+    .max(MEDIA_LIST_ITEMS_PAGE_LIMIT)
+    .optional()
+    .default(MEDIA_LIST_ITEMS_PAGE_LIMIT)
+    .meta({ example: MEDIA_LIST_ITEMS_PAGE_LIMIT, default: MEDIA_LIST_ITEMS_PAGE_LIMIT }),
   search: z.string().optional().meta({ example: "naruto" }),
   status: z
     .enum(MediaItemStatusNameEnum)

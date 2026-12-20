@@ -2,7 +2,11 @@
 import type { MediaListType, SortOrderEnum } from "@movie-tracker/types"
 import { useCookie } from "#app"
 import { watchEffect } from "#imports"
-import { MediaItemStatusNameEnum, MediaTypeEnum } from "@movie-tracker/types"
+import {
+  MEDIA_LIST_ITEMS_PAGE_LIMIT,
+  MediaItemStatusNameEnum,
+  MediaTypeEnum,
+} from "@movie-tracker/types"
 import { useRouteQuery } from "@vueuse/router"
 import { computed, ref, watch } from "vue"
 import {
@@ -153,7 +157,7 @@ const mediaItemsQueryArgs = computed(() => {
     sortBy: sortConfig.value.sortBy,
     sortDirection: sortConfig.value.sortDirection,
     ...getPaginationParams({
-      itemsPerPage: 20,
+      itemsPerPage: MEDIA_LIST_ITEMS_PAGE_LIMIT,
       page: currentPage.value,
     }),
   }
@@ -219,9 +223,9 @@ const currentTabContent = computed(() => pagedResponse.value?.items ?? [])
 const loadingSkeletonsCount = computed(() => {
   const tabKey = activeTab.value === "all" ? "total" : activeTab.value
   const countByStatus = groupedByStatus.value?.[tabKey as keyof typeof groupedByStatus.value] ?? 0
-  const itemsOnPreviousPages = currentPage.value * 20
+  const itemsOnPreviousPages = currentPage.value * MEDIA_LIST_ITEMS_PAGE_LIMIT
 
-  return Math.min(Math.max(countByStatus - itemsOnPreviousPages, 6), 20)
+  return Math.min(Math.max(countByStatus - itemsOnPreviousPages, 6), MEDIA_LIST_ITEMS_PAGE_LIMIT)
 })
 
 watchEffect(() => {
@@ -311,7 +315,7 @@ watchEffect(() => {
           v-model="currentPage"
           :class="$style.pagination"
           :pages-on-sides="1"
-          :items-per-page="20"
+          :items-per-page="MEDIA_LIST_ITEMS_PAGE_LIMIT"
           :total-items="totalItems"
         />
       </template>

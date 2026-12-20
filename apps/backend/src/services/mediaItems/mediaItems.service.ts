@@ -1,6 +1,7 @@
 import type { GetMediaItemsByListIdQueryType } from "@/services/mediaItems/dto/getMediaItemsByListIdQuery.dto"
 import type { GetMediaItemsCountByListIdQueryType } from "@/services/mediaItems/dto/getMediaItemsCountByListIdQuery.dto"
 import {
+  MEDIA_LIST_ITEMS_PAGE_LIMIT,
   MediaItemsFiltersQueries,
   MediaItemStatusNameEnum,
   MediaItemType,
@@ -324,7 +325,7 @@ export class MediaItemsService {
       ...this.normalizeMediaItemsFilters(args),
       sortBy: args.sortBy,
       sortDirection: args.sortDirection,
-      limit: args.limit ?? 20,
+      limit: args.limit ?? MEDIA_LIST_ITEMS_PAGE_LIMIT,
       offset: args.offset ?? 0,
     })
 
