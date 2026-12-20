@@ -21,22 +21,18 @@ services:
       - caddy-public
   backup:
     container_name: backup
-    image: nfrastack/db-backup:4.9.2
+    image: nfrastack/db-backup:5.2.0
     depends_on:
       - postgres
+    networks:
+      - movie-tracker
+    volumes:
+      - ./db-backup.yml:/config/db-backup.yml:ro
     environment:
-      DEFAULT_CHECKSUM: NONE
-      DEFAULT_ENCRYPT: "false"
+      SETUP_TYPE: MANUAL
       CONTAINER_ENABLE_MONITORING: "false"
-      DEFAULT_BACKUP_LOCATION: S3
-      DEFAULT_BACKUP_INTERVAL: 480
-      DEFAULT_COMPRESSION: GZ
-      DEFAULT_EXTRA_OPTS: --inserts --data-only
+      LOG_TYPE: console
 
-      DB01_TYPE: pgsql
-      DB01_HOST: postgres
-      DB01_NAME: movietracker
-      DB01_USER: spaceman
       DB01_PASS: ${DATABASE_PASSWORD:-spaceman}
       DB01_S3_PATH: postgres
 

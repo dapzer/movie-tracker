@@ -27,24 +27,19 @@ services:
         constraints:
           - node.role == manager
   backup:
-    image: nfrastack/db-backup:4.9.2
+    image: nfrastack/db-backup:5.2.0
     env_file:
       - .env
     depends_on:
       - postgres
+    configs:
+      - source: db_backup_config
+        target: /config/db-backup.yml
     environment:
-      DEFAULT_CHECKSUM: NONE
-      DEFAULT_ENCRYPT: "false"
+      SETUP_TYPE: MANUAL
       CONTAINER_ENABLE_MONITORING: "false"
-      DEFAULT_BACKUP_LOCATION: S3
-      DEFAULT_BACKUP_INTERVAL: 480
-      DEFAULT_COMPRESSION: GZ
-      DEFAULT_EXTRA_OPTS: --inserts --data-only
+      LOG_TYPE: console
 
-      DB01_TYPE: pgsql
-      DB01_HOST: postgres
-      DB01_NAME: movietracker
-      DB01_USER: spaceman
       DB01_S3_PATH: backups/postgres
     restart: always
     networks:
@@ -124,7 +119,9 @@ services:
         constraints:
           - node.labels.databases != true
 
-#configs:
+configs:
+  db_backup_config:
+    file: ./db-backup.yml
 #  caddy_config:
 #    file: ./Caddyfile
 

@@ -1,0 +1,51 @@
+# nfrastack/db-backup configuration (v5.2.0)
+
+log:
+  level: info
+  format: text
+  type: console
+
+state:
+  dir: /var/lib/dbb
+
+temp_dir: /tmp/dbb
+
+defaults:
+  backup:
+    strategy: full
+  compression:
+    type: gz
+    level: 3
+  checksum: none
+
+profiles:
+  connections:
+    postgres:
+      type: postgres
+      host: postgres
+      port: 5432
+      user: spaceman
+      pass: "env://DB01_PASS"
+
+  databases:
+    movietracker:
+      connection: postgres
+      include:
+        - movietracker
+
+  storage:
+    s3:
+      backend: s3
+      bucket: "env://DEFAULT_S3_BUCKET"
+      region: "env://DEFAULT_S3_REGION"
+      endpoint: "env://DEFAULT_S3_HOST"
+      key_id: "env://DEFAULT_S3_KEY_ID"
+      key_secret: "env://DEFAULT_S3_KEY_SECRET"
+      path: "env://DB01_S3_PATH"
+
+jobs:
+  - name: movietracker
+    database: movietracker
+    storage: s3
+    schedule:
+      interval: 480
