@@ -41,6 +41,7 @@ services:
       LOG_TYPE: console
 
       DB01_S3_PATH: backups/postgres
+      INHOUSE_S3_PATH: backups/postgres
     restart: always
     networks:
       - movie-tracker

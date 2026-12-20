@@ -1,5 +1,7 @@
 # nfrastack/db-backup configuration (v5.2.0)
 
+concurrency: 1
+
 log:
   level: info
   format: text
@@ -42,11 +44,25 @@ profiles:
       key_id: "env://DEFAULT_S3_KEY_ID"
       key_secret: "env://DEFAULT_S3_KEY_SECRET"
       path: "env://DB01_S3_PATH"
+    inhouse:
+      backend: s3
+      bucket: "env://INHOUSE_S3_BUCKET"
+      region: "env://INHOUSE_S3_REGION"
+      endpoint: "env://INHOUSE_S3_HOST"
+      key_id: "env://INHOUSE_S3_KEY_ID"
+      key_secret: "env://INHOUSE_S3_KEY_SECRET"
+      path: "env://INHOUSE_S3_PATH"
 
 jobs:
   - name: movietracker
     database: movietracker
     storage: s3
+    schedule:
+      start: "+0"
+      interval: 480
+  - name: movietracker-inhouse
+    database: movietracker
+    storage: inhouse
     schedule:
       start: "+0"
       interval: 480
