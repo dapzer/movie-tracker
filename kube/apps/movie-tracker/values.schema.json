@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Movie Tracker umbrella chart values",
+  "type": "object",
+  "properties": {
+    "routing": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "ingressClassName": { "type": "string" },
+        "apexHost": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

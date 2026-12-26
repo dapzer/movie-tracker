@@ -1,0 +1,122 @@
+# Umbrella values for Umami (Node 1: workload=apps)
+
+umami:
+  enabled: true
+  fullnameOverride: umami
+  replicaCount: 1
+  image:
+    repository: ghcr.io/umami-software/umami
+    tag: "postgresql-v2.17.0"
+    pullPolicy: IfNotPresent
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    runAsNonRoot: true
+    capabilities:
+      drop:
+        - ALL
+  service:
+    enabled: true
+    port: 3000
+    targetPort: 3000
+  env:
+    DATABASE_TYPE: postgresql
+    PORT: "3000"
+  envFrom:
+    - secretRef:
+        name: umami-secrets
+  probes:
+    startup:
+      httpGet:
+        path: /api/heartbeat
+        port: http
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      failureThreshold: 30
+    liveness:
+      httpGet:
+        path: /api/heartbeat
+        port: http
+      periodSeconds: 20
+      timeoutSeconds: 5
+    readiness:
+      httpGet:
+        path: /api/heartbeat
+        port: http
+      periodSeconds: 10
+      timeoutSeconds: 3
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 512Mi
+  ingress:
+    enabled: true
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    hosts:
+      - host: umami.movie-tracker.app
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: umami-tls
+        hosts:
+          - umami.movie-tracker.app
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: traefik
+        ports:
+          - protocol: TCP
+            port: 3000
+  nodeSelector:
+    workload: apps
+
+postgres:
+  enabled: true
+  fullnameOverride: umami-db
+  image:
+    repository: postgres
+    tag: "15.12-alpine"
+  auth:
+    database: umami
+    username: umami
+    existingSecret: umami-secrets
+    secretKeys:
+      userPasswordKey: POSTGRES_PASSWORD
+  persistence:
+    enabled: true
+    storageClass: local-path-retain
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/component: umami
+        ports:
+          - protocol: TCP
+            port: 5432
+  nodeSelector:
+    workload: apps

@@ -1,0 +1,148 @@
+enabled: true
+
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+command: []
+args: []
+workingDir: ""
+
+terminationGracePeriodSeconds: 30
+
+serviceAccount:
+  create: true
+  name: ""
+  automountServiceAccountToken: false
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 8080
+  targetPort: 8080
+  portName: http
+  extraPorts: []
+  # Example:
+  # - name: grpc
+  #   port: 14318
+  #   targetPort: 14318
+  #   protocol: TCP
+
+env: {}
+envFrom: []
+# Example:
+# - secretRef:
+#     name: movie-tracker-secrets
+
+configMap:
+  enabled: false
+  data: {}
+
+configFiles: []
+# Example:
+# - name: app-config
+#   mountPath: /etc/app/config.yaml
+#   subPath: config.yaml
+#   content: |
+#     key: value
+
+persistence: []
+# Example:
+# - name: data
+#   mountPath: /data
+#   storageClass: local-path
+#   accessMode: ReadWriteOnce
+#   size: 1Gi
+#   existingClaim: ""
+
+emptyDirs:
+  - name: tmp
+    mountPath: /tmp
+
+probes:
+  startup: {}
+  liveness: {}
+  readiness: {}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+preSyncJob:
+  enabled: false
+  nameSuffix: pre-sync
+  hookWeight: "0"
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 600
+  workingDir: ""
+  command: []
+  args: []
+  env: {}
+  envFrom: []
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+ingress:
+  enabled: false
+  className: traefik
+  annotations: {}
+  hosts: []
+  tls: []
+
+networkPolicy:
+  enabled: false
+  ingress: []
+  egress: []
+
+nodeSelector:
+  workload: apps
+
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []

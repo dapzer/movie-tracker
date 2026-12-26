@@ -55,6 +55,8 @@ async function bootstrap() {
     }),
   )
 
+  app.enableShutdownHooks()
+
   setupOpenApi(app, configService)
 
   const PORT = configService.get("APP_PORT") || 5000

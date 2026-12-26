@@ -1,0 +1,154 @@
+# Harbor Helm values (chart version 1.20.0)
+# Replaces standalone registry:3.0.0 on Node 1 (workload=apps).
+# Credentials are provided via KSOPS-managed Secret "harbor-secrets".
+
+expose:
+  type: ingress
+  tls:
+    enabled: true
+    certSource: secret
+    secret:
+      secretName: harbor-tls
+  ingress:
+    className: traefik
+    hosts:
+      core: registry.movie-tracker.app
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+externalURL: https://registry.movie-tracker.app
+
+# Credentials from KSOPS-managed Kubernetes Secret
+existingSecretAdminPassword: harbor-secrets
+existingSecretAdminPasswordKey: HARBOR_ADMIN_PASSWORD
+existingSecretSecretKey: harbor-secrets
+
+persistence:
+  enabled: true
+  resourcePolicy: keep
+  persistentVolumeClaim:
+    registry:
+      storageClass: local-path-retain
+      accessMode: ReadWriteOnce
+      size: 50Gi
+    jobservice:
+      jobLog:
+        storageClass: local-path
+        accessMode: ReadWriteOnce
+        size: 2Gi
+    database:
+      storageClass: local-path-retain
+      accessMode: ReadWriteOnce
+      size: 5Gi
+    redis:
+      storageClass: local-path
+      accessMode: ReadWriteOnce
+      size: 2Gi
+    trivy:
+      storageClass: local-path
+      accessMode: ReadWriteOnce
+      size: 5Gi
+
+updateStrategy:
+  type: Recreate
+
+portal:
+  nodeSelector:
+    workload: apps
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+
+core:
+  nodeSelector:
+    workload: apps
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+
+jobservice:
+  nodeSelector:
+    workload: apps
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+registry:
+  nodeSelector:
+    workload: apps
+  secret: ""
+  relativeurls: false
+  registry:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+  controller:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+
+trivy:
+  enabled: true
+  nodeSelector:
+    workload: apps
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+database:
+  type: internal
+  internal:
+    existingSecret: harbor-secrets
+    existingSecretPasswordKey: POSTGRES_PASSWORD
+    nodeSelector:
+      workload: apps
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+
+redis:
+  type: internal
+  internal:
+    nodeSelector:
+      workload: apps
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+
+exporter:
+  nodeSelector:
+    workload: apps
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+
+metrics:
+  enabled: true

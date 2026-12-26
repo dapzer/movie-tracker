@@ -1,0 +1,71 @@
+{{- if and .Values.enabled .Values.backup.enabled }}
+{{- $backupName := printf "%s-backup" (include "postgres.fullname" .) | trunc 63 | trimSuffix "-" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $backupName }}-config
+  labels:
+    helm.sh/chart: {{ include "postgres.chart" . }}
+    app.kubernetes.io/name: {{ include "postgres.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: {{ $backupName }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  db-backup.yml: |
+    concurrency: 1
+
+    log:
+      level: info
+      format: text
+      type: console
+
+    state:
+      dir: /var/lib/dbb
+
+    temp_dir: /tmp/dbb
+
+    defaults:
+      backup:
+        strategy: full
+      compression:
+        type: gz
+        level: 3
+      checksum: none
+
+    profiles:
+      connections:
+        postgres:
+          type: postgres
+          host: {{ include "postgres.fullname" . }}
+          port: {{ .Values.service.port }}
+          user: {{ .Values.auth.username }}
+          pass: "env://{{ .Values.backup.passwordEnvKey }}"
+
+      databases:
+        {{ .Values.auth.database }}:
+          connection: postgres
+          include:
+            - {{ .Values.auth.database }}
+
+      storage:
+        {{- range .Values.backup.storages }}
+        {{ .name }}:
+          backend: s3
+          bucket: "env://{{ .bucketEnv }}"
+          region: "env://{{ .regionEnv }}"
+          endpoint: "env://{{ .endpointEnv }}"
+          key_id: "env://{{ .keyIdEnv }}"
+          key_secret: "env://{{ .keySecretEnv }}"
+          path: "env://{{ .pathEnv }}"
+        {{- end }}
+
+    jobs:
+      {{- range .Values.backup.storages }}
+      - name: {{ .jobName }}
+        database: {{ $.Values.auth.database }}
+        storage: {{ .name }}
+        schedule:
+          start: "+0"
+          interval: {{ $.Values.backup.intervalMinutes }}
+      {{- end }}
+{{- end }}

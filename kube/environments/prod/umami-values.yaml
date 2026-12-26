@@ -1,0 +1,12 @@
+# Production overrides for Umami umbrella chart
+
+umami:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/umami-software/umami
+    tag: "postgresql-v2.17.0"
+
+postgres:
+  persistence:
+    storageClass: local-path-retain
+    size: 10Gi

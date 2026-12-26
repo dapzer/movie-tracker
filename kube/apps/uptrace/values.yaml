@@ -1,0 +1,392 @@
+# Umbrella values for Uptrace (Node 2: workload=observability)
+
+uptrace:
+  enabled: true
+  fullnameOverride: uptrace
+  replicaCount: 1
+  image:
+    repository: uptrace/uptrace
+    tag: "2.1.0-beta"
+    pullPolicy: IfNotPresent
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    capabilities:
+      drop:
+        - ALL
+  service:
+    enabled: true
+    port: 14317
+    targetPort: 14317
+    portName: http
+    extraPorts:
+      - name: grpc
+        port: 14318
+        targetPort: 14318
+        protocol: TCP
+  envFrom:
+    - secretRef:
+        name: uptrace-secrets
+  configFiles:
+    - name: uptrace-config
+      mountPath: /etc/uptrace/config.yml
+      subPath: config.yml
+      content: |
+        service:
+          env: hosted
+          secret: ${SERVICE_SECRET}
+
+        site:
+          url: ${PRIMARY_URL}
+
+        listen:
+          http:
+            addr: :14317
+          grpc:
+            addr: :14318
+
+        seed_data:
+          users:
+            - key: user1
+              name: Spaceman
+              email: ${USER_EMAIL}
+              password: ${USER_PASSWORD}
+              email_confirmed: true
+          user_tokens:
+            - key: user_token1
+              user_key: user1
+              token: ${USER_TOKEN}
+          orgs:
+            - key: movietracker
+              name: MovieTracker
+          org_users:
+            - key: org_user1
+              org_key: movietracker
+              user_key: user1
+              role: owner
+          projects:
+            - key: movietracker
+              name: MovieTracker
+              org_key: movietracker
+          project_tokens:
+            - key: project_token1
+              project_key: movietracker
+              token: ${PROJECT_SECRET}
+          project_users:
+            - key: project_user1
+              project_key: movietracker
+              org_user_key: org_user1
+              perm_level: admin
+
+        ch_cluster:
+          cluster: uptrace1
+          replicated: false
+          distributed: false
+          shards:
+            - replicas:
+                - addr: uptrace-clickhouse:9000
+                  database: uptrace
+                  user: uptrace
+                  password: ${CLICKHOUSE_PASSWORD}
+                  dial_timeout: 3s
+                  write_timeout: 5s
+                  max_retries: 3
+                  max_execution_time: 15s
+
+        pg:
+          addr: uptrace-postgres:5432
+          user: uptrace
+          password: ${POSTGRES_PASSWORD}
+          database: uptrace
+
+        ch_schema:
+          compression: ZSTD(1)
+          spans_index: { storage_policy: default }
+          spans_data: { storage_policy: default }
+          span_links: { storage_policy: default }
+          logs_index: { storage_policy: default }
+          logs_data: { storage_policy: default }
+          events_index: { storage_policy: default }
+          events_data: { storage_policy: default }
+          metrics: { storage_policy: default }
+
+        redis_cache:
+          addrs:
+            1: uptrace-valkey:6379
+          db: 0
+
+        self_monitoring:
+          disabled: true
+
+        telegram:
+          bot_token: ${TELEGRAM_BOT_TOKEN}
+
+        logging:
+          level: INFO
+  probes:
+    readiness:
+      tcpSocket:
+        port: http
+      initialDelaySeconds: 10
+      periodSeconds: 10
+    liveness:
+      tcpSocket:
+        port: http
+      initialDelaySeconds: 20
+      periodSeconds: 20
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  ingress:
+    enabled: true
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    hosts:
+      - host: uptrace.movie-tracker.app
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: uptrace-tls
+        hosts:
+          - uptrace.movie-tracker.app
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: traefik
+        ports:
+          - protocol: TCP
+            port: 14317
+      - from:
+          - podSelector: {}
+        ports:
+          - protocol: TCP
+            port: 14317
+          - protocol: TCP
+            port: 14318
+  nodeSelector:
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
+
+clickhouse:
+  enabled: true
+  fullnameOverride: uptrace-clickhouse
+  replicaCount: 1
+  strategy:
+    type: Recreate
+  image:
+    repository: clickhouse/clickhouse-server
+    tag: "26.1.1"
+    pullPolicy: IfNotPresent
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 101
+    runAsGroup: 101
+    fsGroup: 101
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    runAsNonRoot: true
+    capabilities:
+      drop:
+        - ALL
+  service:
+    enabled: true
+    port: 8123
+    targetPort: 8123
+    portName: http
+    extraPorts:
+      - name: native
+        port: 9000
+        targetPort: 9000
+        protocol: TCP
+  env:
+    CLICKHOUSE_USER: uptrace
+    CLICKHOUSE_DB: uptrace
+    CLICKHOUSE_PASSWORD:
+      valueFrom:
+        secretKeyRef:
+          name: uptrace-secrets
+          key: CLICKHOUSE_PASSWORD
+  configFiles:
+    - name: clickhouse-override
+      mountPath: /etc/clickhouse-server/config.d/override.xml
+      subPath: override.xml
+      content: |
+        <?xml version="1.0"?>
+        <clickhouse>
+            <asynchronous_metric_log remove="1"/>
+            <metric_log remove="1"/>
+            <query_thread_log remove="1"/>
+            <query_views_log remove="1"/>
+            <part_log remove="1"/>
+            <session_log remove="1"/>
+            <text_log remove="1"/>
+            <trace_log remove="1"/>
+            <crash_log remove="1"/>
+            <opentelemetry_span_log remove="1"/>
+            <zookeeper_log remove="1"/>
+            <processors_profile_log remove="1"/>
+            <latency_log remove="1"/>
+            <query_log replace="1">
+                <database>system</database>
+                <table>query_log</table>
+                <engine>ENGINE = MergeTree PARTITION BY (event_date) ORDER BY (event_time) TTL event_date + INTERVAL 1 DAY DELETE</engine>
+                <flush_interval_milliseconds>7500</flush_interval_milliseconds>
+            </query_log>
+            <logger>
+                <level>warning</level>
+            </logger>
+            <profiles>
+                <default>
+                    <log_queries>0</log_queries>
+                    <log_query_threads>0</log_query_threads>
+                </default>
+            </profiles>
+        </clickhouse>
+  persistence:
+    - name: data
+      enabled: true
+      mountPath: /var/lib/clickhouse
+      storageClass: local-path-retain
+      accessMode: ReadWriteOnce
+      size: 20Gi
+  probes:
+    startup:
+      httpGet:
+        path: /ping
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 30
+    liveness:
+      httpGet:
+        path: /ping
+        port: http
+      periodSeconds: 15
+    readiness:
+      httpGet:
+        path: /ping
+        port: http
+      periodSeconds: 10
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 3Gi
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/component: uptrace
+        ports:
+          - protocol: TCP
+            port: 8123
+          - protocol: TCP
+            port: 9000
+  nodeSelector:
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
+
+postgres:
+  enabled: true
+  fullnameOverride: uptrace-postgres
+  image:
+    repository: postgres
+    tag: "17.4-alpine"
+  auth:
+    database: uptrace
+    username: uptrace
+    existingSecret: uptrace-secrets
+    secretKeys:
+      userPasswordKey: POSTGRES_PASSWORD
+  persistence:
+    enabled: true
+    storageClass: local-path-retain
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/component: uptrace
+        ports:
+          - protocol: TCP
+            port: 5432
+  nodeSelector:
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
+
+valkey:
+  enabled: true
+  fullnameOverride: uptrace-valkey
+  image:
+    repository: valkey/valkey
+    tag: "8.1.1-alpine"
+  persistence:
+    enabled: false
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/component: uptrace
+        ports:
+          - protocol: TCP
+            port: 6379
+  nodeSelector:
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule

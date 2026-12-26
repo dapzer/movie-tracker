@@ -1,0 +1,6 @@
+apiVersion: v2
+name: postgres
+description: Reusable single-node PostgreSQL StatefulSet chart with local-path-retain PVC
+type: application
+version: 0.1.0
+appVersion: "17.4-alpine"
