@@ -207,25 +207,31 @@ backend:
   nodeSelector:
     workload: apps
 
-adminer:
+dbx:
   enabled: false
-  fullnameOverride: adminer
+  fullnameOverride: dbx
   replicaCount: 1
+  strategy:
+    type: Recreate
   image:
-    repository: adminer
-    tag: "5.2.1"
+    repository: t8y2/dbx
+    tag: "0.6.85"
     pullPolicy: IfNotPresent
-  podSecurityContext:
-    runAsNonRoot: true
-    runAsUser: 33
-    runAsGroup: 33
-    fsGroup: 33
-    seccompProfile:
-      type: RuntimeDefault
   service:
     enabled: true
-    port: 8080
-    targetPort: 8080
+    port: 4224
+    targetPort: 4224
+  env:
+    DBX_PORT: "4224"
+    DBX_DATA_DIR: "/app/data"
+    DBX_DISABLE_PASSWORD: "true"
+  persistence:
+    - name: data
+      enabled: true
+      mountPath: /app/data
+      storageClass: local-path-retain
+      accessMode: ReadWriteOnce
+      size: 1Gi
   probes:
     readiness:
       httpGet:
@@ -239,10 +245,10 @@ adminer:
       periodSeconds: 30
   resources:
     requests:
-      cpu: 25m
-      memory: 64Mi
+      cpu: 50m
+      memory: 128Mi
     limits:
-      memory: 192Mi
+      memory: 512Mi
   ingress:
     enabled: true
     className: traefik
@@ -250,14 +256,14 @@ adminer:
       cert-manager.io/cluster-issuer: letsencrypt-prod
       traefik.ingress.kubernetes.io/router.entrypoints: websecure
     hosts:
-      - host: adminer.movie-tracker.app
+      - host: dbx.movie-tracker.app
         paths:
           - path: /
             pathType: Prefix
     tls:
-      - secretName: movie-tracker-adminer-tls
+      - secretName: movie-tracker-dbx-tls
         hosts:
-          - adminer.movie-tracker.app
+          - dbx.movie-tracker.app
   networkPolicy:
     enabled: true
     ingress:
@@ -267,7 +273,7 @@ adminer:
                 kubernetes.io/metadata.name: traefik
         ports:
           - protocol: TCP
-            port: 8080
+            port: 4224
   nodeSelector:
     workload: apps
 
@@ -334,7 +340,7 @@ postgres:
                     - backend
                     - backend-db-migrate
                     - postgres-backup
-                    - adminer
+                    - dbx
           - namespaceSelector:
               matchLabels:
                 kubernetes.io/metadata.name: observability
@@ -365,8 +371,12 @@ valkey:
     ingress:
       - from:
           - podSelector:
-              matchLabels:
-                app.kubernetes.io/component: backend
+              matchExpressions:
+                - key: app.kubernetes.io/component
+                  operator: In
+                  values:
+                    - backend
+                    - dbx
           - namespaceSelector:
               matchLabels:
                 kubernetes.io/metadata.name: observability

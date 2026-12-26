@@ -43,7 +43,7 @@ backend:
       cert-manager.io/cluster-issuer: letsencrypt-prod
       traefik.ingress.kubernetes.io/router.entrypoints: websecure
 
-adminer:
+dbx:
   enabled: false
   ingress:
     enabled: true
