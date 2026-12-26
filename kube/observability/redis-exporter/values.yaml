@@ -1,0 +1,22 @@
+# Prometheus Redis/Valkey Exporter Helm values (chart version 6.40.0)
+# Runs on Node 2 (workload=observability) and scrapes Movie Tracker Valkey on Node 1.
+
+fullnameOverride: redis-exporter
+
+redisAddress: redis://redis.movie-tracker.svc.cluster.local:6379
+
+nodeSelector:
+  workload: observability
+
+tolerations:
+  - key: workload
+    operator: Equal
+    value: observability
+    effect: NoSchedule
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    memory: 128Mi

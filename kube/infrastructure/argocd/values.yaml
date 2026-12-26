@@ -1,0 +1,101 @@
+# Argo CD Helm values (chart version 10.20.12)
+# Deployed on Node 1 (workload=apps) with KSOPS (SOPS + age) enabled on repo-server.
+
+global:
+  domain: argocd.movie-tracker.app
+  nodeSelector:
+    workload: apps
+
+configs:
+  params:
+    server.insecure: true
+  cm:
+    # Enable Kustomize exec plugin support for KSOPS secret decryption
+    kustomize.buildOptions: "--enable-alpha-plugins --enable-exec --load-restrictor=LoadRestrictionsNone"
+    timeout.reconciliation: "180s"
+
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+applicationSet:
+  replicas: 1
+
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+
+server:
+  replicas: 1
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    hostname: argocd.movie-tracker.app
+    tls: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+
+repoServer:
+  replicas: 1
+  env:
+    - name: XDG_CONFIG_HOME
+      value: /.config
+    - name: SOPS_AGE_KEY_FILE
+      value: /.config/sops/age/keys.txt
+  volumes:
+    - name: custom-tools
+      emptyDir: {}
+    - name: sops-age
+      secret:
+        secretName: sops-age
+  volumeMounts:
+    - name: custom-tools
+      mountPath: /usr/local/bin/ksops
+      subPath: ksops
+    - name: custom-tools
+      mountPath: /usr/local/bin/kustomize
+      subPath: kustomize
+    - name: sops-age
+      mountPath: /.config/sops/age/keys.txt
+      subPath: keys.txt
+      readOnly: true
+  initContainers:
+    - name: install-ksops
+      image: viaductoss/ksops:v4.5.1
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          echo "Installing KSOPS and Kustomize binaries..."
+          cp /usr/local/bin/ksops /custom-tools/ksops
+          cp /usr/local/bin/kustomize /custom-tools/kustomize
+      volumeMounts:
+        - name: custom-tools
+          mountPath: /custom-tools
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+redis:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 192Mi

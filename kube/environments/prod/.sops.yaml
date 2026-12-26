@@ -1,0 +1,10 @@
+# SOPS encryption rules for production Kubernetes secrets (age)
+# Generate your age keypair locally:
+#   age-keygen -o ~/.config/sops/age/keys.txt
+# Replace the placeholder public key below before running `sops --encrypt`.
+# To use dedicated age keys per app later, add a more specific path_regex rule above the default rule.
+creation_rules:
+  - path_regex: kube/environments/prod/secrets/.*\.enc\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: >-
+      age1replacewithyourpublicagekey00000000000000000000000000000000

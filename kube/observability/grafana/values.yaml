@@ -1,0 +1,98 @@
+# Grafana Community Helm values (chart version 15.0.0)
+# Deployed on Node 2 (workload=observability).
+
+deploymentStrategy:
+  type: Recreate
+
+nodeSelector:
+  workload: observability
+
+tolerations:
+  - key: workload
+    operator: Equal
+    value: observability
+    effect: NoSchedule
+
+admin:
+  existingSecret: observability-secrets
+  userKey: GRAFANA_ADMIN_USER
+  passwordKey: GRAFANA_ADMIN_PASSWORD
+
+envFromSecret: observability-secrets
+
+persistence:
+  enabled: true
+  storageClassName: local-path-retain
+  accessModes:
+    - ReadWriteOnce
+  size: 5Gi
+
+plugins:
+  - victoriametrics-logs-datasource
+
+# Discover VictoriaMetrics datasource (from victoria-metrics-k8s-stack),
+# extra datasources below, and all dashboard ConfigMaps in observability namespace.
+sidecar:
+  datasources:
+    enabled: true
+    label: grafana_datasource
+    labelValue: "1"
+    searchNamespace: observability
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    searchNamespace: observability
+
+extraObjects:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: grafana-extra-datasources
+      namespace: observability
+      labels:
+        grafana_datasource: "1"
+    data:
+      extra-datasources.yaml: |
+        apiVersion: 1
+        datasources:
+          - name: VictoriaLogs
+            uid: victorialogs
+            type: victoriametrics-logs-datasource
+            access: proxy
+            url: http://victoria-logs-single-server.observability.svc.cluster.local:9428
+            editable: false
+          - name: MovieTracker Postgres
+            uid: movietracker-postgres
+            type: grafana-postgresql-datasource
+            access: proxy
+            url: postgres.movie-tracker.svc.cluster.local:5432
+            user: "${MOVIE_TRACKER_PG_USER}"
+            secureJsonData:
+              password: "${MOVIE_TRACKER_PG_PASSWORD}"
+            jsonData:
+              database: movietracker
+              sslmode: disable
+              postgresVersion: 1700
+              timescaledb: false
+            editable: false
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  hosts:
+    - grafana.movie-tracker.app
+  tls:
+    - secretName: grafana-tls
+      hosts:
+        - grafana.movie-tracker.app
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 768Mi

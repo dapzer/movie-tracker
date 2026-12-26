@@ -1,0 +1,35 @@
+# cert-manager Helm values (chart version v1.22.0)
+# Pinned to Node 1 (workload=apps).
+
+crds:
+  enabled: true
+
+dns01RecursiveNameservers: "1.1.1.1:53,1.0.0.1:53"
+dns01RecursiveNameserversOnly: true
+
+nodeSelector:
+  workload: apps
+
+webhook:
+  nodeSelector:
+    workload: apps
+
+cainjector:
+  nodeSelector:
+    workload: apps
+
+startupapicheck:
+  nodeSelector:
+    workload: apps
+
+prometheus:
+  enabled: true
+  servicemonitor:
+    enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

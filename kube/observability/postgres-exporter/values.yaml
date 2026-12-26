@@ -1,0 +1,33 @@
+# Prometheus PostgreSQL Exporter Helm values (chart version 8.4.0)
+# Runs on Node 2 (workload=observability) and scrapes Movie Tracker Postgres on Node 1.
+
+fullnameOverride: postgres-exporter
+
+config:
+  datasource:
+    host: postgres.movie-tracker.svc.cluster.local
+    port: "5432"
+    database: movietracker
+    sslmode: disable
+    userSecret:
+      name: observability-secrets
+      key: MOVIE_TRACKER_PG_USER
+    passwordSecret:
+      name: observability-secrets
+      key: MOVIE_TRACKER_PG_PASSWORD
+
+nodeSelector:
+  workload: observability
+
+tolerations:
+  - key: workload
+    operator: Equal
+    value: observability
+    effect: NoSchedule
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    memory: 128Mi

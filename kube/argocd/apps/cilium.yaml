@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: quay.io/cilium/charts
+      chart: cilium
+      targetRevision: "1.20.6"
+      helm:
+        releaseName: cilium
+        valueFiles:
+          - $values/kube/infrastructure/cilium/values.yaml
+    - repoURL: https://github.com/dapzer/movie-tracker.git
+      targetRevision: master
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
