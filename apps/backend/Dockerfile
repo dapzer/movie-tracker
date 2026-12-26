@@ -39,8 +39,17 @@ RUN turbo run build --filter=backend
 FROM pnpm-base AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
+ENV NODE_ENV=production
 
-COPY --from=builder /app .
+RUN addgroup --system --gid 1001 backend \
+  && adduser --system --uid 1001 --ingroup backend backend
 
-CMD ["pnpm", "--filter=backend", "run", "start:prod"]
+COPY --from=builder --chown=backend:backend /app .
+
+RUN mkdir -p /app/apps/backend/sitemaps \
+  && chown -R backend:backend /app/apps/backend/sitemaps
+
+WORKDIR /app/apps/backend
+USER backend
+
+CMD ["node", "dist/main.js"]
