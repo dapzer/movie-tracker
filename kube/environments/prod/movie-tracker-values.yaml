@@ -5,7 +5,7 @@ frontend:
   replicaCount: 3
   image:
     repository: registry.movie-tracker.app/movie-tracker/frontend
-    tag: "b0003927e0ed330e4b7f7acd8e71793791d5feae"
+    tag: "v1.0.0"
   resources:
     requests:
       cpu: 100m
@@ -22,7 +22,7 @@ backend:
   replicaCount: 3
   image:
     repository: registry.movie-tracker.app/movie-tracker/backend
-    tag: "93c48113cf1e4c10ecea4557edf66154672ccf9a"
+    tag: "v1.0.0"
   configMap:
     data:
       NODE_OPTIONS: "--max-old-space-size=4096"
