@@ -24,11 +24,12 @@ ports:
   web:
     port: 8000
     exposedPort: 80
-    redirections:
-      entryPoint:
-        to: websecure
-        scheme: https
-        permanent: true
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
   websecure:
     port: 8443
     exposedPort: 443
@@ -41,7 +42,8 @@ ports:
 
 service:
   enabled: true
-  type: LoadBalancer
+  spec:
+    type: LoadBalancer
 
 metrics:
   prometheus:
@@ -51,13 +53,13 @@ metrics:
     addRoutersLabels: true
     addServicesLabels: true
 
-logs:
-  general:
-    format: json
-    level: INFO
-  access:
-    enabled: true
-    format: json
+log:
+  format: json
+  level: INFO
+
+accessLog:
+  enabled: true
+  format: json
 
 resources:
   requests:
