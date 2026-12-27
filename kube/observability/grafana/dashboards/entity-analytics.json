@@ -36,7 +36,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total registered users, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -78,7 +78,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -93,7 +93,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total media lists, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -135,7 +135,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -150,7 +150,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total media items, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -192,7 +192,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -207,7 +207,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total media ratings, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -249,7 +249,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -264,7 +264,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total media reviews, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -306,7 +306,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -321,7 +321,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total cached media details, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -363,7 +363,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -378,7 +378,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total data imports, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -420,7 +420,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -435,7 +435,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total TV episode watches, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -477,7 +477,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -492,7 +492,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Total TV watch cycles, sparkline shows cumulative growth",
       "fieldConfig": {
@@ -534,7 +534,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -562,7 +562,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "fieldConfig": {
         "defaults": {
@@ -603,7 +603,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -618,7 +618,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "fieldConfig": {
         "defaults": {
@@ -659,7 +659,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -674,7 +674,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "fieldConfig": {
         "defaults": {
@@ -715,7 +715,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -730,7 +730,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "fieldConfig": {
         "defaults": {
@@ -771,7 +771,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -786,7 +786,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "fieldConfig": {
         "defaults": {
@@ -827,7 +827,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -842,7 +842,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "fieldConfig": {
         "defaults": {
@@ -883,7 +883,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -911,7 +911,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "New entities created per day in selected time range",
       "fieldConfig": {
@@ -986,7 +986,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1001,7 +1001,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Share of total records per entity",
       "fieldConfig": {
@@ -1050,7 +1050,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -1065,7 +1065,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Number of ratings by score",
       "fieldConfig": {
@@ -1127,7 +1127,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "table",
@@ -1142,7 +1142,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "Cumulative registered users in selected time range",
       "fieldConfig": {
@@ -1215,7 +1215,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1243,7 +1243,7 @@
     {
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "eem9822ful3pca"
+        "uid": "movietracker-postgres"
       },
       "description": "New records per table, cumulative within selected time range",
       "fieldConfig": {
@@ -1335,7 +1335,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1346,7 +1346,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1357,7 +1357,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1368,7 +1368,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1379,7 +1379,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1390,7 +1390,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1401,7 +1401,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1412,7 +1412,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1423,7 +1423,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1434,7 +1434,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1445,7 +1445,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1456,7 +1456,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1467,7 +1467,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1478,7 +1478,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1489,7 +1489,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1500,7 +1500,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1511,7 +1511,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -1522,7 +1522,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "eem9822ful3pca"
+            "uid": "movietracker-postgres"
           },
           "editorMode": "code",
           "format": "time_series",
