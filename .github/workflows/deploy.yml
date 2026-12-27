@@ -1,41 +1,129 @@
-name: Build and push docker images
+name: Build and release
 
 on:
   push:
-    branches: [master]
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - '!*-*'
   workflow_dispatch:
+    inputs:
+      skip-change-detect:
+        type: boolean
+        description: Skip change detection and rebuild both apps
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
+  detect-affected:
+    runs-on: ubuntu-latest
+    outputs:
+      is_release: ${{ steps.meta.outputs.is_release }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      backend: ${{ steps.detect.outputs.backend }}
+      prev_tag: ${{ steps.detect.outputs.prev_tag }}
+    steps:
+      - name: Resolve release metadata
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            if [[ ! "${GITHUB_REF_NAME}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "Error: tag '${GITHUB_REF_NAME}' is not a valid SemVer release tag (expected vMAJOR.MINOR.PATCH)." >&2
+              exit 1
+            fi
+            echo "is_release=true" >> "${GITHUB_OUTPUT}"
+            echo "image_tag=${GITHUB_REF_NAME}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "is_release=false" >> "${GITHUB_OUTPUT}"
+            echo "image_tag=latest" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed apps
+        id: detect
+        env:
+          IS_RELEASE: ${{ steps.meta.outputs.is_release }}
+          SKIP_CHANGE_DETECT: ${{ inputs.skip-change-detect == true }}
+        run: |
+          args=(--github-output)
+          if [[ "${IS_RELEASE}" == "true" ]]; then
+            args+=(--tag "${GITHUB_REF_NAME}")
+          fi
+          if [[ "${SKIP_CHANGE_DETECT}" == "true" ]]; then
+            args+=(--force)
+          fi
+          ./scripts/detect-changed-apps.sh "${args[@]}"
+
+  changelog:
+    needs: detect-affected
+    if: needs.detect-affected.outputs.is_release == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      release_notes: ${{ steps.changelog.outputs.content }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate changelog
+        id: changelog
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip header
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   frontend:
+    needs: detect-affected
+    if: needs.detect-affected.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login to Docker Hub
+      - name: Login to container registry
         uses: docker/login-action@v3
         with:
           registry: ${{ secrets.DOCKER_REGISTRY_URL }}
           username: ${{ secrets.DOCKER_REGISTRY_USERNAME }}
           password: ${{ secrets.DOCKER_REGISTRY_PASSWORD }}
 
+      - name: Prepare image tags
+        id: tags
+        env:
+          REGISTRY: ${{ secrets.DOCKER_REGISTRY_URL }}
+          IMAGE_TAG: ${{ needs.detect-affected.outputs.image_tag }}
+          IS_RELEASE: ${{ needs.detect-affected.outputs.is_release }}
+        run: |
+          {
+            echo "tags<<EOF"
+            if [[ "${IS_RELEASE}" == "true" ]]; then
+              echo "${REGISTRY}/movie-tracker/frontend:${IMAGE_TAG}"
+            fi
+            echo "${REGISTRY}/movie-tracker/frontend:latest"
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
       - name: Build and push
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           push: true
           context: .
           file: ./apps/frontend/Dockerfile
-          tags: | 
-            ${{ secrets.DOCKER_REGISTRY_URL }}/movie-tracker/frontend:latest
-            ${{ secrets.DOCKER_REGISTRY_URL }}/movie-tracker/frontend:${{ github.sha }}
-#          cache-from: type=gha
-#          cache-to: type=gha,mode=max
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
           build-args: |
             VITE_BASE_URL=${{ secrets.BASE_URL }}
             VITE_API_LOCAL_URL=${{ secrets.API_LOCAL_URL }}
@@ -44,32 +132,132 @@ jobs:
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
 
   backend:
+    needs: detect-affected
+    if: needs.detect-affected.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login to Docker Hub
+      - name: Login to container registry
         uses: docker/login-action@v3
         with:
           registry: ${{ secrets.DOCKER_REGISTRY_URL }}
           username: ${{ secrets.DOCKER_REGISTRY_USERNAME }}
           password: ${{ secrets.DOCKER_REGISTRY_PASSWORD }}
 
+      - name: Prepare image tags
+        id: tags
+        env:
+          REGISTRY: ${{ secrets.DOCKER_REGISTRY_URL }}
+          IMAGE_TAG: ${{ needs.detect-affected.outputs.image_tag }}
+          IS_RELEASE: ${{ needs.detect-affected.outputs.is_release }}
+        run: |
+          {
+            echo "tags<<EOF"
+            if [[ "${IS_RELEASE}" == "true" ]]; then
+              echo "${REGISTRY}/movie-tracker/backend:${IMAGE_TAG}"
+            fi
+            echo "${REGISTRY}/movie-tracker/backend:latest"
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
       - name: Build and push
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           push: true
           context: .
           file: ./apps/backend/Dockerfile
-          tags: |
-            ${{ secrets.DOCKER_REGISTRY_URL }}/movie-tracker/backend:latest
-            ${{ secrets.DOCKER_REGISTRY_URL }}/movie-tracker/backend:${{ github.sha }}
-#          cache-from: type=gha
-#          cache-to: type=gha,mode=max
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  update-k8s-config:
+    needs: [detect-affected, frontend, backend]
+    if: |
+      always() &&
+      needs.detect-affected.result == 'success' &&
+      needs.detect-affected.outputs.is_release == 'true' &&
+      (needs.frontend.result == 'success' || needs.frontend.result == 'skipped') &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped') &&
+      (needs.detect-affected.outputs.frontend == 'true' || needs.detect-affected.outputs.backend == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: update-k8s-config
+      cancel-in-progress: false
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update Kubernetes image tags
+        id: update
+        env:
+          IMAGE_TAG: ${{ needs.detect-affected.outputs.image_tag }}
+          FRONTEND_CHANGED: ${{ needs.detect-affected.outputs.frontend }}
+          BACKEND_CHANGED: ${{ needs.detect-affected.outputs.backend }}
+        run: |
+          flags=()
+          updated_apps=()
+          if [[ "${FRONTEND_CHANGED}" == "true" ]]; then
+            flags+=(--frontend)
+            updated_apps+=(frontend)
+          fi
+          if [[ "${BACKEND_CHANGED}" == "true" ]]; then
+            flags+=(--backend)
+            updated_apps+=(backend)
+          fi
+
+          ./scripts/update-k8s-version.sh "${IMAGE_TAG}" "${flags[@]}"
+          apps_label="$(printf '%s, ' "${updated_apps[@]}")"
+          apps_label="${apps_label%, }"
+          echo "apps=${apps_label}" >> "${GITHUB_OUTPUT}"
+
+      - name: Commit and push updated values
+        env:
+          IMAGE_TAG: ${{ needs.detect-affected.outputs.image_tag }}
+          UPDATED_APPS: ${{ steps.update.outputs.apps }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet kube/environments/prod/movie-tracker-values.yaml; then
+            echo "Kubernetes values already up to date for ${IMAGE_TAG}."
+            exit 0
+          fi
+
+          git add kube/environments/prod/movie-tracker-values.yaml
+          git commit -m "chore(k8s): update ${UPDATED_APPS} image tag to ${IMAGE_TAG}"
+          git pull --rebase origin master
+          git push origin HEAD:master
+
+  release:
+    needs: [detect-affected, changelog, frontend, backend, update-k8s-config]
+    if: |
+      always() &&
+      needs.detect-affected.result == 'success' &&
+      needs.detect-affected.outputs.is_release == 'true' &&
+      needs.changelog.result == 'success' &&
+      (needs.frontend.result == 'success' || needs.frontend.result == 'skipped') &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped') &&
+      (needs.update-k8s-config.result == 'success' || needs.update-k8s-config.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.detect-affected.outputs.image_tag }}
+          name: Release ${{ needs.detect-affected.outputs.image_tag }}
+          body: ${{ needs.changelog.outputs.release_notes }}
+          draft: false
+          prerelease: false

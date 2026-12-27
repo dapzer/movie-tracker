@@ -1,5 +1,5 @@
 # Production overrides for Movie Tracker umbrella chart
-# CI updates frontend.image.tag and backend.image.tag to immutable commit SHAs.
+# CI updates frontend.image.tag and backend.image.tag to SemVer release tags.
 
 frontend:
   replicaCount: 3
