@@ -121,7 +121,8 @@ spec:
     - metadata:
         name: data
         labels:
-          {{- include "postgres.labels" . | nindent 10 }}
+          {{- include "postgres.selectorLabels" . | nindent 10 }}
+          app.kubernetes.io/managed-by: {{ .Release.Service }}
       spec:
         accessModes:
           - {{ .Values.persistence.accessMode }}
