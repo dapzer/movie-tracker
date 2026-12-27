@@ -11,12 +11,23 @@ set -euo pipefail
 # Required env vars:
 #   K8S_API_HOST        - Node 1 IP/hostname reachable by pods for Cilium kubeProxyReplacement
 #   SOPS_AGE_KEY_FILE   - Path to private age key (never commit to Git)
+#
+# Optional env vars:
+#   CILIUM_VERSION      (default: 1.20.6)
+#   ARGOCD_VERSION      (default: 10.20.12)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KUBE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-CILIUM_VERSION="1.20.6"
-ARGOCD_VERSION="10.20.12"
+CILIUM_VERSION="${CILIUM_VERSION:-1.20.6}"
+ARGOCD_VERSION="${ARGOCD_VERSION:-10.20.12}"
+
+for cmd in helm kubectl; do
+  if ! command -v "${cmd}" >/dev/null 2>&1; then
+    echo "Error: '${cmd}' is required but not found in PATH." >&2
+    exit 1
+  fi
+done
 
 if [[ -z "${K8S_API_HOST:-}" ]]; then
   echo "Error: K8S_API_HOST must be set (Node 1 IP or DNS name)." >&2
@@ -25,6 +36,11 @@ fi
 
 if [[ -z "${SOPS_AGE_KEY_FILE:-}" || ! -f "${SOPS_AGE_KEY_FILE}" ]]; then
   echo "Error: SOPS_AGE_KEY_FILE must point to a valid local age key file." >&2
+  exit 1
+fi
+
+if ! kubectl cluster-info >/dev/null 2>&1; then
+  echo "Error: kubectl cannot reach the cluster. Check KUBECONFIG and API connectivity." >&2
   exit 1
 fi
 

@@ -8,7 +8,7 @@
 
 ## Directory Layout
 
-- `kube/bootstrap/` — K3s server/agent configs and install scripts, `local-path-retain` StorageClass, cluster bootstrap script.
+- `kube/bootstrap/` — shared host/UFW helpers (`common.sh`), K3s server/agent configs and install scripts, `local-path-retain` StorageClass, cluster bootstrap script.
 - `kube/charts/` — Reusable base Helm charts (`app`, `postgres`, `valkey`) with `values.schema.json` and hardened non-root defaults.
 - `kube/apps/` — Umbrella Helm charts (`movie-tracker`, `umami`, `uptrace`) composing base subcharts plus app-specific manifests.
 - `kube/infrastructure/` — Pinned upstream Helm values for Cilium, Traefik, cert-manager, Harbor, and Argo CD (with KSOPS).
@@ -64,16 +64,23 @@ done
 
 ## 3. Bootstrap the 2-Node K3s Cluster
 
-On **Node 1**:
+Both node install scripts install required OS packages, persist `wireguard`/`overlay`/`br_netfilter` modules and `sysctl` settings, configure UFW (can be disabled with `ENABLE_UFW=false` if using a cloud firewall), and install/update K3s idempotently.
+
+On **Node 1** (replace `K8S_API_ALLOWED_CIDRS` with your admin IP/VPN CIDR to restrict port `6443/tcp`, and set `SSH_PORT` if non-default):
 ```bash
-sudo NODE_IP="<node1-ip>" NODE_EXTERNAL_IP="<node1-public-ip>" TLS_SAN="<node1-public-ip>" \
+sudo NODE_IP="<node1-ip>" \
+  NODE_EXTERNAL_IP="<node1-public-ip>" \
+  TLS_SAN="<node1-public-ip>" \
+  PEER_NODE_IPS="<node2-ip>" \
   ./kube/bootstrap/node1-apps/install.sh
 sudo cat /var/lib/rancher/k3s/server/node-token
 ```
 
-On **Node 2**:
+On **Node 2** (`PEER_NODE_IPS` is auto-derived from `K3S_URL` when it contains an IP; pass `PEER_NODE_IPS="<node1-ip>"` explicitly if `K3S_URL` uses a hostname):
 ```bash
-sudo K3S_URL="https://<node1-ip>:6443" K3S_TOKEN="<token>" NODE_IP="<node2-ip>" \
+sudo K3S_URL="https://<node1-ip>:6443" \
+  K3S_TOKEN="<token>" \
+  NODE_IP="<node2-ip>" \
   ./kube/bootstrap/node2-observability/install.sh
 ```
 
