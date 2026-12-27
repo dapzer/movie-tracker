@@ -217,11 +217,19 @@ dbx:
     repository: t8y2/dbx
     tag: "0.6.85"
     pullPolicy: IfNotPresent
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    runAsNonRoot: true
+    capabilities:
+      drop:
+        - ALL
   service:
     enabled: true
     port: 4224
     targetPort: 4224
   env:
+    HOME: "/app/data"
     DBX_PORT: "4224"
     DBX_DATA_DIR: "/app/data"
     DBX_PASSWORD:
