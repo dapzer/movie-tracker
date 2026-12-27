@@ -76,12 +76,7 @@ repoServer:
   initContainers:
     - name: install-ksops
       image: viaductoss/ksops:v4.5.1
-      command: ["/bin/sh", "-c"]
-      args:
-        - |
-          echo "Installing KSOPS and Kustomize binaries..."
-          cp /usr/local/bin/ksops /custom-tools/ksops
-          cp /usr/local/bin/kustomize /custom-tools/kustomize
+      command: ["/usr/local/bin/ksops", "install", "--with-kustomize", "/custom-tools"]
       volumeMounts:
         - name: custom-tools
           mountPath: /custom-tools
