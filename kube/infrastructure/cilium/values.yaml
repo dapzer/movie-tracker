@@ -5,7 +5,7 @@
 kubeProxyReplacement: true
 
 # Override k8sServiceHost via bootstrap-cluster.sh / Argo CD parameters to Node 1 IP or DNS
-k8sServiceHost: "REPLACE_WITH_NODE1_IP"
+k8sServiceHost: "49.13.218.53"
 k8sServicePort: 6443
 
 ipam:
