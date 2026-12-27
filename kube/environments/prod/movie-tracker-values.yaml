@@ -25,7 +25,7 @@ backend:
     tag: "0819fd9946095f29c8b43c5eaf424bb98e700eb87ac8ea2c612786d988f4d6d7"
   configMap:
     data:
-      NODE_OPTIONS: "--max-old-space-size=768"
+      NODE_OPTIONS: "--max-old-space-size=4096"
       GENERATE_SITEMAP: "false"
       OTELCOL_URL: "http://otel-collector.observability.svc.cluster.local:4318"
       MEDIA_REVIEWS_MODERATION_REQUIRED: "false"
@@ -34,7 +34,7 @@ backend:
       cpu: 150m
       memory: 384Mi
     limits:
-      memory: 1Gi
+      memory: 2Gi
   preSyncJob:
     enabled: true
   ingress:
