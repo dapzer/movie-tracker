@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref } from "vue"
+import { computed, ref, watch } from "vue"
 
 interface UiImageProps {
   fallbackSrc?: string
@@ -14,10 +14,28 @@ interface UiImageProps {
 const props = withDefaults(defineProps<UiImageProps>(), {
   loading: "lazy",
 })
-const imageSrc = ref(props.src ?? props.fallbackSrc ?? "/defaultMoviePoster.svg")
+
+const DEFAULT_FALLBACK_SRC = "/defaultMoviePoster.svg"
+
+const hasError = ref(false)
+
+watch(
+  () => props.src,
+  () => {
+    hasError.value = false
+  },
+)
+
+const imageSrc = computed(() => {
+  if (!props.src || hasError.value) {
+    return props.fallbackSrc || DEFAULT_FALLBACK_SRC
+  }
+
+  return props.src
+})
 
 function handleImageLoadingError() {
-  imageSrc.value = props.fallbackSrc ?? "/defaultMoviePoster.svg"
+  hasError.value = true
 }
 </script>
 
