@@ -1,0 +1,82 @@
+{
+  "title": "Movie Tracker - Backend Logs (VictoriaLogs)",
+  "uid": "mt-victorialogs-backend",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["movie-tracker", "victorialogs", "logs"],
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "type": "custom",
+        "query": "movie-tracker,umami,observability,traefik,harbor",
+        "current": { "text": "movie-tracker", "value": "movie-tracker" }
+      },
+      {
+        "name": "container",
+        "type": "textbox",
+        "current": { "text": "backend", "value": "backend" }
+      },
+      {
+        "name": "filter",
+        "type": "textbox",
+        "current": { "text": "", "value": "" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Log Volume by Level",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 7 },
+      "datasource": { "type": "victoriametrics-logs-datasource", "uid": "victorialogs" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "statsRange",
+          "expr": "kubernetes.pod_namespace:$namespace kubernetes.container_name:$container $filter | unpack_json | stats by (level) count() as logs"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "logs",
+      "title": "Error & Fatal Logs (level >= 50)",
+      "gridPos": { "x": 0, "y": 7, "w": 24, "h": 9 },
+      "datasource": { "type": "victoriametrics-logs-datasource", "uid": "victorialogs" },
+      "options": {
+        "showTime": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "expr": "kubernetes.pod_namespace:$namespace kubernetes.container_name:$container $filter | unpack_json | level:in(50,60)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "All Matching Logs",
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 12 },
+      "datasource": { "type": "victoriametrics-logs-datasource", "uid": "victorialogs" },
+      "options": {
+        "showTime": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "expr": "kubernetes.pod_namespace:$namespace kubernetes.container_name:$container $filter"
+        }
+      ]
+    }
+  ]
+}

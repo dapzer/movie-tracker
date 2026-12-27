@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: movie-tracker
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/dapzer/movie-tracker.git
+      targetRevision: master
+      path: kube/apps/movie-tracker
+      helm:
+        releaseName: movie-tracker
+        valueFiles:
+          - values.yaml
+          - $values/kube/environments/prod/movie-tracker-values.yaml
+    - repoURL: https://github.com/dapzer/movie-tracker.git
+      targetRevision: master
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: movie-tracker
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

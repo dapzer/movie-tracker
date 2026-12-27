@@ -1,0 +1,393 @@
+# Umbrella values for Movie Tracker (Node 1: workload=apps)
+
+frontend:
+  enabled: true
+  fullnameOverride: frontend
+  replicaCount: 2
+  image:
+    repository: registry.movie-tracker.app/movie-tracker/frontend
+    tag: "0.0.0-replace-in-prod"
+    pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: harbor-pull-secret
+  service:
+    enabled: true
+    port: 3000
+    targetPort: 3000
+  env:
+    NODE_ENV: production
+    NITRO_PORT: "3000"
+    NITRO_HOST: "0.0.0.0"
+  probes:
+    startup:
+      httpGet:
+        path: /
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 24
+    liveness:
+      httpGet:
+        path: /
+        port: http
+      periodSeconds: 20
+      timeoutSeconds: 5
+    readiness:
+      httpGet:
+        path: /
+        port: http
+      periodSeconds: 10
+      timeoutSeconds: 3
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  pdb:
+    enabled: true
+    minAvailable: 1
+  ingress:
+    enabled: true
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    hosts:
+      - host: movie-tracker.app
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: movie-tracker-apex-tls
+        hosts:
+          - movie-tracker.app
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: traefik
+        ports:
+          - protocol: TCP
+            port: 3000
+  nodeSelector:
+    workload: apps
+
+backend:
+  enabled: true
+  fullnameOverride: backend
+  replicaCount: 2
+  image:
+    repository: registry.movie-tracker.app/movie-tracker/backend
+    tag: "0.0.0-replace-in-prod"
+    pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: harbor-pull-secret
+  service:
+    enabled: true
+    port: 1337
+    targetPort: 1337
+  configMap:
+    enabled: true
+    data:
+      NODE_ENV: production
+      APP_PORT: "1337"
+      PORT: "1337"
+      NODE_OPTIONS: "--max-old-space-size=4096"
+      API_BASE_URL: "https://api.movie-tracker.app/api"
+      CLIENT_BASE_URL: "https://movie-tracker.app"
+      AUTH_REDIRECT_URL: "https://api.movie-tracker.app/api/auth"
+      REDIS_URL: "redis://redis:6379"
+      GENERATE_SITEMAP: "false"
+      OTELCOL_URL: "http://otel-collector.observability.svc.cluster.local:4318"
+      MEDIA_REVIEWS_MODERATION_REQUIRED: "false"
+      TMDB_API_URL: "https://api.themoviedb.org/3"
+      TMDB_FILES_API_URL: "http://files.tmdb.org/p/exports"
+      TMDB_IMAGE_API_URL: "https://image.tmdb.org/t/p"
+      OPENCODE_GO_API_URL: "https://opencode.ai/inference/go/openai/v1"
+      OPENCODE_GO_TIMEOUT_MS: "300000"
+      OPENROUTER_API_URL: "https://openrouter.ai/api/v1"
+      OPENROUTER_TIMEOUT_MS: "60000"
+  envFrom:
+    - secretRef:
+        name: movie-tracker-secrets
+  persistence:
+    - name: sitemaps
+      enabled: true
+      mountPath: /app/apps/backend/sitemaps
+      storageClass: local-path
+      accessMode: ReadWriteOnce
+      size: 2Gi
+  emptyDirs:
+    - name: tmp
+      mountPath: /tmp
+  probes:
+    startup:
+      httpGet:
+        path: /api/health/live
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 24
+    liveness:
+      httpGet:
+        path: /api/health/live
+        port: http
+      periodSeconds: 20
+      timeoutSeconds: 5
+    readiness:
+      httpGet:
+        path: /api/health/ready
+        port: http
+      periodSeconds: 10
+      timeoutSeconds: 3
+  resources:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      memory: 2Gi
+  pdb:
+    enabled: true
+    minAvailable: 1
+  preSyncJob:
+    enabled: true
+    nameSuffix: db-migrate
+    activeDeadlineSeconds: 300
+    backoffLimit: 2
+    ttlSecondsAfterFinished: 600
+    workingDir: /app/packages/database
+    command:
+      - /app/packages/database/node_modules/.bin/drizzle-kit
+      - migrate
+      - --config=/app/packages/database/drizzle.config.ts
+    env:
+      HOME: /tmp
+      DATABASE_URL:
+        valueFrom:
+          secretKeyRef:
+            name: movie-tracker-secrets
+            key: DATABASE_URL
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+  ingress:
+    enabled: true
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    hosts:
+      - host: api.movie-tracker.app
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: movie-tracker-api-tls
+        hosts:
+          - api.movie-tracker.app
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: traefik
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/component: frontend
+        ports:
+          - protocol: TCP
+            port: 1337
+  nodeSelector:
+    workload: apps
+
+dbx:
+  enabled: false
+  fullnameOverride: dbx
+  replicaCount: 1
+  strategy:
+    type: Recreate
+  image:
+    repository: t8y2/dbx
+    tag: "0.6.85"
+    pullPolicy: IfNotPresent
+  service:
+    enabled: true
+    port: 4224
+    targetPort: 4224
+  env:
+    DBX_PORT: "4224"
+    DBX_DATA_DIR: "/app/data"
+    DBX_DISABLE_PASSWORD: "true"
+  persistence:
+    - name: data
+      enabled: true
+      mountPath: /app/data
+      storageClass: local-path-retain
+      accessMode: ReadWriteOnce
+      size: 1Gi
+  probes:
+    readiness:
+      httpGet:
+        path: /
+        port: http
+      periodSeconds: 15
+    liveness:
+      httpGet:
+        path: /
+        port: http
+      periodSeconds: 30
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  ingress:
+    enabled: true
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    hosts:
+      - host: dbx.movie-tracker.app
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: movie-tracker-dbx-tls
+        hosts:
+          - dbx.movie-tracker.app
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: traefik
+        ports:
+          - protocol: TCP
+            port: 4224
+  nodeSelector:
+    workload: apps
+
+postgres:
+  enabled: true
+  fullnameOverride: postgres
+  image:
+    repository: postgres
+    tag: "17.4-alpine"
+  auth:
+    database: movietracker
+    username: spaceman
+    existingSecret: movie-tracker-secrets
+    secretKeys:
+      usernameKey: POSTGRES_USER
+      userPasswordKey: POSTGRES_PASSWORD
+  persistence:
+    enabled: true
+    storageClass: local-path-retain
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  backup:
+    enabled: true
+    existingSecret: movie-tracker-secrets
+    env:
+      SETUP_TYPE: MANUAL
+      CONTAINER_ENABLE_MONITORING: "false"
+      LOG_TYPE: console
+      DB01_S3_PATH: backups/postgres
+      INHOUSE_S3_PATH: backups/postgres
+    passwordEnvKey: DB01_PASS
+    intervalMinutes: 480
+    storages:
+      - name: s3
+        jobName: movietracker
+        bucketEnv: DEFAULT_S3_BUCKET
+        regionEnv: DEFAULT_S3_REGION
+        endpointEnv: DEFAULT_S3_HOST
+        keyIdEnv: DEFAULT_S3_KEY_ID
+        keySecretEnv: DEFAULT_S3_KEY_SECRET
+        pathEnv: DB01_S3_PATH
+      - name: inhouse
+        jobName: movietracker-inhouse
+        bucketEnv: INHOUSE_S3_BUCKET
+        regionEnv: INHOUSE_S3_REGION
+        endpointEnv: INHOUSE_S3_HOST
+        keyIdEnv: INHOUSE_S3_KEY_ID
+        keySecretEnv: INHOUSE_S3_KEY_SECRET
+        pathEnv: INHOUSE_S3_PATH
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - podSelector:
+              matchExpressions:
+                - key: app.kubernetes.io/component
+                  operator: In
+                  values:
+                    - backend
+                    - backend-db-migrate
+                    - postgres-backup
+                    - dbx
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: observability
+        ports:
+          - protocol: TCP
+            port: 5432
+  nodeSelector:
+    workload: apps
+
+valkey:
+  enabled: true
+  fullnameOverride: redis
+  image:
+    repository: valkey/valkey
+    tag: "8.1.1-alpine"
+  persistence:
+    enabled: true
+    storageClass: local-path
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - podSelector:
+              matchExpressions:
+                - key: app.kubernetes.io/component
+                  operator: In
+                  values:
+                    - backend
+                    - dbx
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: observability
+        ports:
+          - protocol: TCP
+            port: 6379
+  nodeSelector:
+    workload: apps
+
+# App-specific routing (/sitemaps/* rewrite to backend on apex domain)
+routing:
+  enabled: true
+  ingressClassName: traefik
+  apexHost: movie-tracker.app

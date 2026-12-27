@@ -1,0 +1,29 @@
+# K3s server configuration for Node 1 (apps + control-plane)
+# Target path on host: /etc/rancher/k3s/config.yaml
+# Cilium replaces Flannel, kube-proxy, and kube-router network policies.
+
+write-kubeconfig-mode: "0600"
+
+# Networking: hand over CNI, NetworkPolicy, and kube-proxy to Cilium
+flannel-backend: none
+disable-network-policy: true
+disable-kube-proxy: true
+
+# Disable bundled Traefik so we manage a pinned upstream Traefik release via Argo CD
+disable:
+  - traefik
+
+cluster-cidr: "10.42.0.0/16"
+service-cidr: "10.43.0.0/16"
+
+# Pin application workloads to Node 1 via nodeSelector
+node-label:
+  - "workload=apps"
+
+# Set node-ip / node-external-ip / tls-san via /etc/rancher/k3s/config.yaml.d/10-host.yaml
+# Example:
+#   node-ip: "<NODE1_PRIVATE_OR_PUBLIC_IP>"
+#   node-external-ip: "<NODE1_PUBLIC_IP>"
+#   tls-san:
+#     - "<NODE1_PUBLIC_IP>"
+#     - "k8s.movie-tracker.app"

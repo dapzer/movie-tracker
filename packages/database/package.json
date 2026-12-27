@@ -29,7 +29,8 @@
     "build": "tsc",
     "drizzle": "dotenv -e ../../.env drizzle-kit",
     "db:generate": "drizzle-kit generate",
-    "migrate": "dotenv -e ../../.env drizzle-kit migrate"
+    "migrate": "dotenv -e ../../.env drizzle-kit migrate",
+    "migrate:ci": "drizzle-kit migrate"
   },
   "dependencies": {
     "@movie-tracker/types": "workspace:*",

@@ -1,0 +1,142 @@
+# VictoriaMetrics k8s-stack Helm values (chart version 0.100.2)
+# Central stack pinned to Node 2 (workload=observability).
+# prometheus-node-exporter DaemonSet runs on BOTH Node 1 and Node 2.
+
+victoria-metrics-operator:
+  enabled: true
+  nodeSelector:
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+
+vmsingle:
+  enabled: true
+  spec:
+    retentionPeriod: "30d"
+    storage:
+      storageClassName: local-path-retain
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 30Gi
+    nodeSelector:
+      workload: observability
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: observability
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 150m
+        memory: 384Mi
+      limits:
+        memory: 1536Mi
+
+vmagent:
+  enabled: true
+  spec:
+    scrapeInterval: 15s
+    selectAllByDefault: true
+    nodeSelector:
+      workload: observability
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: observability
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+
+vmalert:
+  enabled: true
+  spec:
+    nodeSelector:
+      workload: observability
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: observability
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+
+alertmanager:
+  enabled: true
+  spec:
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path-retain
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 2Gi
+    nodeSelector:
+      workload: observability
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: observability
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+
+kube-state-metrics:
+  enabled: true
+  nodeSelector:
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
+
+# DaemonSet: must run on BOTH Node 1 (apps) and Node 2 (observability)
+prometheus-node-exporter:
+  enabled: true
+  tolerations:
+    - operator: Exists
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      memory: 128Mi
+
+# Grafana is deployed as a separate Argo CD Application (kube/argocd/apps/grafana.yaml).
+# Keep forceDeployDatasource enabled so the VictoriaMetrics datasource ConfigMap
+# and default dashboard ConfigMaps are still created for Grafana's sidecars.
+grafana:
+  enabled: false
+  forceDeployDatasource: true
+  sidecar:
+    datasources:
+      label: grafana_datasource
+      labelValue: "1"
+    dashboards:
+      label: grafana_dashboard
+      labelValue: "1"

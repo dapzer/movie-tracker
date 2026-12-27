@@ -1,0 +1,63 @@
+enabled: true
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: valkey/valkey
+  tag: "8.1.1-alpine"
+  pullPolicy: IfNotPresent
+
+args:
+  - "--save"
+  - "60"
+  - "1"
+  - "--loglevel"
+  - "warning"
+
+auth:
+  enabled: false
+  existingSecret: ""
+  passwordKey: VALKEY_PASSWORD
+
+service:
+  port: 6379
+
+persistence:
+  enabled: true
+  storageClass: local-path
+  accessMode: ReadWriteOnce
+  size: 2Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 999
+  runAsGroup: 999
+  fsGroup: 999
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+nodeSelector:
+  workload: apps
+
+tolerations: []
+
+networkPolicy:
+  enabled: false
+  ingress: []

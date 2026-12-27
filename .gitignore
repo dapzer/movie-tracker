@@ -50,6 +50,11 @@ lerna-debug.log*
 .env.test.local
 .env.production.local
 
+# Kubernetes / Helm temporary artifacts & plaintext secrets
+kube/apps/*/charts/*.tgz
+kube/environments/*/secrets/*.plain.yaml
+kube/environments/*/secrets/keys.txt
+
 # turbo
 .turbo
 

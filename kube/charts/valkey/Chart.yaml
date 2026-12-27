@@ -1,0 +1,6 @@
+apiVersion: v2
+name: valkey
+description: Reusable single-node Valkey (Redis-compatible) chart with Recreate strategy for RWO PVC
+type: application
+version: 0.1.0
+appVersion: "8.1.1-alpine"

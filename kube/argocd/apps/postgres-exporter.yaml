@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres-exporter
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: prometheus-postgres-exporter
+      targetRevision: "8.4.0"
+      helm:
+        releaseName: postgres-exporter
+        valueFiles:
+          - $values/kube/observability/postgres-exporter/values.yaml
+    - repoURL: https://github.com/dapzer/movie-tracker.git
+      targetRevision: master
+      ref: values
+    - repoURL: https://github.com/dapzer/movie-tracker.git
+      targetRevision: master
+      path: kube/observability/postgres-exporter
+      directory:
+        include: vm-scrape.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

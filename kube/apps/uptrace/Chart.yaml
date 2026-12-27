@@ -1,0 +1,22 @@
+apiVersion: v2
+name: uptrace
+description: Umbrella Helm chart for Uptrace APM (uptrace, clickhouse, postgres, valkey on Node 2 observability)
+type: application
+version: 0.1.0
+appVersion: "2.1.0-beta"
+
+dependencies:
+  - name: app
+    alias: uptrace
+    version: "0.1.0"
+    repository: "file://../../charts/app"
+  - name: app
+    alias: clickhouse
+    version: "0.1.0"
+    repository: "file://../../charts/app"
+  - name: postgres
+    version: "0.1.0"
+    repository: "file://../../charts/postgres"
+  - name: valkey
+    version: "0.1.0"
+    repository: "file://../../charts/valkey"

@@ -1,0 +1,19 @@
+# VictoriaLogs collector (vlagent) Helm values (chart version 0.3.11)
+# Replaces Grafana Alloy as a DaemonSet collecting pod logs on BOTH nodes.
+
+remoteWrite:
+  - url: http://victoria-logs-single-server.observability.svc.cluster.local:9428
+
+# Must run on BOTH Node 1 (apps) and Node 2 (observability)
+tolerations:
+  - operator: Exists
+
+extraArgs:
+  loggerFormat: json
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

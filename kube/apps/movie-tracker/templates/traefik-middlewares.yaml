@@ -1,0 +1,12 @@
+{{- if .Values.routing.enabled }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ .Release.Name }}-sitemaps-rewrite
+  labels:
+    {{- include "movie-tracker.labels" . | nindent 4 }}
+spec:
+  replacePathRegex:
+    regex: "^/sitemaps/(.*)"
+    replacement: "/api/sitemaps/$1"
+{{- end }}

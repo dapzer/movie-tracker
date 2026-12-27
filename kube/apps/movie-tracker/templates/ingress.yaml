@@ -1,0 +1,28 @@
+{{- if .Values.routing.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-sitemaps
+  labels:
+    {{- include "movie-tracker.labels" . | nindent 4 }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: "{{ .Release.Namespace }}-{{ .Release.Name }}-sitemaps-rewrite@kubernetescrd"
+spec:
+  ingressClassName: {{ .Values.routing.ingressClassName }}
+  tls:
+    - secretName: {{ .Release.Name }}-apex-tls
+      hosts:
+        - {{ .Values.routing.apexHost }}
+  rules:
+    - host: {{ .Values.routing.apexHost | quote }}
+      http:
+        paths:
+          - path: /sitemaps/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.backend.fullnameOverride | default "backend" }}
+                port:
+                  number: {{ .Values.backend.service.port }}
+{{- end }}

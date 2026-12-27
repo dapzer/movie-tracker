@@ -1,0 +1,33 @@
+# VictoriaLogs single-node Helm values (chart version 0.13.15)
+# Replaces Loki on Node 2 (workload=observability).
+
+server:
+  enabled: true
+  retentionPeriod: "30d"
+  extraArgs:
+    envflag.enable: "true"
+    envflag.prefix: "VM_"
+    loggerFormat: json
+  nodeSelector:
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
+  persistentVolume:
+    enabled: true
+    storageClassName: local-path-retain
+    accessModes:
+      - ReadWriteOnce
+    size: 25Gi
+  serviceMonitor:
+    enabled: false
+  vmServiceScrape:
+    enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi

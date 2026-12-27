@@ -1,0 +1,67 @@
+# Traefik Helm values (chart version 43.3.1)
+# Replaces Caddy reverse proxy on Node 1 (workload=apps).
+
+deployment:
+  replicas: 1
+
+nodeSelector:
+  workload: apps
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+
+providers:
+  kubernetesCRD:
+    enabled: true
+    allowCrossNamespace: true
+  kubernetesIngress:
+    enabled: true
+    publishedService:
+      enabled: true
+
+ports:
+  web:
+    port: 8000
+    exposedPort: 80
+    redirections:
+      entryPoint:
+        to: websecure
+        scheme: https
+        permanent: true
+  websecure:
+    port: 8443
+    exposedPort: 443
+    http3:
+      enabled: true
+  metrics:
+    port: 9100
+    expose:
+      default: false
+
+service:
+  enabled: true
+  type: LoadBalancer
+
+metrics:
+  prometheus:
+    enabled: true
+    entryPoint: metrics
+    addEntryPointsLabels: true
+    addRoutersLabels: true
+    addServicesLabels: true
+
+logs:
+  general:
+    format: json
+    level: INFO
+  access:
+    enabled: true
+    format: json
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi

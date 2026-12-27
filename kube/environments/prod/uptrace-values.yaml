@@ -1,0 +1,22 @@
+# Production overrides for Uptrace umbrella chart (Node 2: workload=observability)
+
+clickhouse:
+  persistence:
+    - name: data
+      enabled: true
+      mountPath: /var/lib/clickhouse
+      storageClass: local-path-retain
+      accessMode: ReadWriteOnce
+      size: 30Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 3Gi
+
+postgres:
+  persistence:
+    storageClass: local-path-retain
+    size: 10Gi

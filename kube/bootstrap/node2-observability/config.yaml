@@ -1,0 +1,14 @@
+# K3s agent configuration for Node 2 (dedicated observability node)
+# Target path on host: /etc/rancher/k3s/config.yaml
+# Server URL and join token are passed via K3S_URL and K3S_TOKEN env vars during install.
+
+node-label:
+  - "workload=observability"
+
+node-taint:
+  - "workload=observability:NoSchedule"
+
+# Set node-ip / node-external-ip via /etc/rancher/k3s/config.yaml.d/10-host.yaml
+# Example:
+#   node-ip: "<NODE2_PRIVATE_OR_PUBLIC_IP>"
+#   node-external-ip: "<NODE2_PUBLIC_IP>"

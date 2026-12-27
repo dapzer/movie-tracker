@@ -1,0 +1,75 @@
+# Production overrides for Movie Tracker umbrella chart
+# CI updates frontend.image.tag and backend.image.tag to immutable commit SHAs.
+
+frontend:
+  replicaCount: 3
+  image:
+    repository: registry.movie-tracker.app/movie-tracker/frontend
+    tag: "0.0.0-pin-commit-sha"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  ingress:
+    enabled: true
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+backend:
+  replicaCount: 3
+  image:
+    repository: registry.movie-tracker.app/movie-tracker/backend
+    tag: "0.0.0-pin-commit-sha"
+  configMap:
+    data:
+      NODE_OPTIONS: "--max-old-space-size=768"
+      GENERATE_SITEMAP: "false"
+      OTELCOL_URL: "http://otel-collector.observability.svc.cluster.local:4318"
+      MEDIA_REVIEWS_MODERATION_REQUIRED: "false"
+  resources:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      memory: 1Gi
+  preSyncJob:
+    enabled: true
+  ingress:
+    enabled: true
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+dbx:
+  enabled: false
+  ingress:
+    enabled: true
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+postgres:
+  persistence:
+    storageClass: local-path-retain
+    size: 30Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  backup:
+    enabled: true
+    intervalMinutes: 480
+
+valkey:
+  persistence:
+    storageClass: local-path
+    size: 2Gi
+
+routing:
+  enabled: true
+  apexHost: movie-tracker.app

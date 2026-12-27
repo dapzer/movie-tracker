@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Reusable postgres subchart values",
+  "type": "object",
+  "properties": {
+    "enabled": { "type": "boolean" },
+    "fullnameOverride": { "type": "string" },
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string" },
+        "tag": { "type": "string" }
+      },
+      "required": ["repository", "tag"]
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "database": { "type": "string", "minLength": 1 },
+        "username": { "type": "string" },
+        "existingSecret": { "type": "string" }
+      },
+      "required": ["database"]
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "storageClass": { "type": "string" },
+        "size": { "type": "string" }
+      }
+    },
+    "nodeSelector": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "backup": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "image": {
+          "type": "object",
+          "properties": {
+            "repository": { "type": "string" },
+            "tag": { "type": "string" },
+            "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
+          },
+          "required": ["repository", "tag"]
+        },
+        "existingSecret": { "type": "string" },
+        "passwordEnvKey": { "type": "string", "minLength": 1 },
+        "intervalMinutes": { "type": "integer", "minimum": 15 },
+        "storages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "jobName": { "type": "string", "minLength": 1 },
+              "bucketEnv": { "type": "string", "minLength": 1 },
+              "regionEnv": { "type": "string", "minLength": 1 },
+              "endpointEnv": { "type": "string", "minLength": 1 },
+              "keyIdEnv": { "type": "string", "minLength": 1 },
+              "keySecretEnv": { "type": "string", "minLength": 1 },
+              "pathEnv": { "type": "string", "minLength": 1 }
+            },
+            "required": ["name", "jobName", "bucketEnv", "regionEnv", "endpointEnv", "keyIdEnv", "keySecretEnv", "pathEnv"]
+          }
+        }
+      }
+    }
+  }
+}

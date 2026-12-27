@@ -1,0 +1,95 @@
+enabled: true
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: postgres
+  tag: "17.4-alpine"
+  pullPolicy: IfNotPresent
+
+auth:
+  database: app
+  username: app
+  existingSecret: ""
+  secretKeys:
+    userPasswordKey: POSTGRES_PASSWORD
+    usernameKey: ""
+
+pgdataSubPath: pgdata
+
+extraEnv: {}
+
+service:
+  port: 5432
+
+persistence:
+  enabled: true
+  storageClass: local-path-retain
+  accessMode: ReadWriteOnce
+  size: 10Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 70
+  runAsGroup: 70
+  fsGroup: 70
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+nodeSelector:
+  workload: apps
+
+tolerations: []
+
+networkPolicy:
+  enabled: false
+  ingress: []
+
+backup:
+  enabled: false
+  image:
+    repository: nfrastack/db-backup
+    tag: "5.2.0"
+    pullPolicy: IfNotPresent
+  existingSecret: ""
+  env:
+    SETUP_TYPE: MANUAL
+    CONTAINER_ENABLE_MONITORING: "false"
+    LOG_TYPE: console
+  passwordEnvKey: DB01_PASS
+  intervalMinutes: 480
+  storages: []
+  # Example:
+  # - name: s3
+  #   jobName: movietracker
+  #   bucketEnv: DEFAULT_S3_BUCKET
+  #   regionEnv: DEFAULT_S3_REGION
+  #   endpointEnv: DEFAULT_S3_HOST
+  #   keyIdEnv: DEFAULT_S3_KEY_ID
+  #   keySecretEnv: DEFAULT_S3_KEY_SECRET
+  #   pathEnv: DB01_S3_PATH
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []

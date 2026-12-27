@@ -1,0 +1,85 @@
+{{- if and .Values.enabled .Values.backup.enabled }}
+{{- $backupName := printf "%s-backup" (include "postgres.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- $secretName := default .Values.auth.existingSecret .Values.backup.existingSecret }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $backupName }}
+  labels:
+    helm.sh/chart: {{ include "postgres.chart" . }}
+    app.kubernetes.io/name: {{ include "postgres.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: {{ $backupName }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "postgres.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: {{ $backupName }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/backup-configmap.yaml") . | sha256sum }}
+      labels:
+        helm.sh/chart: {{ include "postgres.chart" . }}
+        app.kubernetes.io/name: {{ include "postgres.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: {{ $backupName }}
+        app.kubernetes.io/managed-by: {{ .Release.Service }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: db-backup
+          image: "{{ .Values.backup.image.repository }}:{{ .Values.backup.image.tag }}"
+          imagePullPolicy: {{ .Values.backup.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          {{- if .Values.backup.env }}
+          env:
+            {{- range $key, $val := .Values.backup.env }}
+            - name: {{ $key }}
+              value: {{ $val | quote }}
+            {{- end }}
+          {{- end }}
+          {{- if $secretName }}
+          envFrom:
+            - secretRef:
+                name: {{ $secretName }}
+          {{- end }}
+          {{- with .Values.backup.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /config/db-backup.yml
+              subPath: db-backup.yml
+              readOnly: true
+            - name: state
+              mountPath: /var/lib/dbb
+            - name: tmp
+              mountPath: /tmp/dbb
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $backupName }}-config
+        - name: state
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+      {{- with (default .Values.nodeSelector .Values.backup.nodeSelector) }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (default .Values.tolerations .Values.backup.tolerations) }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
