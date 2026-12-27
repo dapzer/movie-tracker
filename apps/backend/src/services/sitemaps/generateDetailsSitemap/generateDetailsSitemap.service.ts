@@ -1,15 +1,20 @@
 import * as fs from "node:fs/promises"
 import { resolve } from "node:path"
 import * as process from "node:process"
-import { promisify } from "node:util"
-import { unzip } from "node:zlib"
+import { createInterface } from "node:readline"
+import { PassThrough, Readable } from "node:stream"
+import { pipeline } from "node:stream/promises"
+import { ReadableStream as NodeWebReadableStream } from "node:stream/web"
+import { createGunzip } from "node:zlib"
 import { Injectable, Logger } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
-import { simpleSitemapAndIndex } from "sitemap"
+import { simpleSitemapAndIndex, SitemapItemLoose } from "sitemap"
 import { SitemapSourceDataFetchError } from "@/shared/errors/sitemap"
 
-const unzipAsync = promisify(unzip)
 const idRegex = /"id":(\d+)/g
+const SITEMAP_ITEM_LIMIT = 10000
+const STREAM_HIGH_WATER_MARK = 128
+
 const sitemapLanguages = [
   {
     code: "ru",
@@ -21,25 +26,31 @@ const sitemapLanguages = [
   },
 ] as const
 
+interface MediaTypeConfig {
+  type: string
+  fileName: string
+}
+
 @Injectable()
 export class GenerateDetailsSitemapsService {
   private readonly logger = new Logger("GenerateDetailsSitemapsService")
-  private readonly mediaTypes = [
+  private readonly mediaTypes: readonly MediaTypeConfig[] = [
     {
       type: "movie",
-      fileMame: "movie",
+      fileName: "movie",
     },
     {
       type: "tv",
-      fileMame: "tv_series",
+      fileName: "tv_series",
     },
-    // {
-    //   type: "person",
-    //   fileMame: "person",
-    // },
+    {
+      type: "person",
+      fileName: "person",
+    },
   ]
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(private readonly configService: ConfigService) {
+  }
 
   private formatDate(dayBeforeToday: number = 0): string {
     const dateNow = new Date()
@@ -51,22 +62,7 @@ export class GenerateDetailsSitemapsService {
     return `${month}_${day}_${year}`
   }
 
-  private getLastModifiedDate(): string {
-    const now = new Date()
-    const pad = (n: number) => n.toString().padStart(2, "0")
-
-    // UTC to match common expectations + no ms
-    const year = now.getUTCFullYear()
-    const month = pad(now.getUTCMonth() + 1)
-    const day = pad(now.getUTCDate())
-    const hour = pad(now.getUTCHours())
-    const minute = pad(now.getUTCMinutes())
-    const second = pad(now.getUTCSeconds())
-
-    return `${year}-${month}-${day}T${hour}:${minute}:${second}+00:00`
-  }
-
-  private async getSourceData(baseFileName: string) {
+  private async getSourceData(baseFileName: string): Promise<Response> {
     let tryCount = 0
 
     while (tryCount < 7) {
@@ -78,65 +74,209 @@ export class GenerateDetailsSitemapsService {
         `${this.configService.get("TMDB_FILES_API_URL")}/${fileName}`,
       )
 
-      if (response.ok) {
+      if (response.ok && response.body) {
         return response
       }
+
+      await response.body?.cancel()
       tryCount = tryCount + 1
     }
 
     throw new SitemapSourceDataFetchError()
   }
 
-  private async clearSitemapFolder() {
+  private async writeWithBackpressure(
+    stream: PassThrough,
+    item: SitemapItemLoose,
+  ): Promise<void> {
+    if (stream.destroyed || stream.writableEnded) {
+      throw new Error("Sitemap stream closed unexpectedly")
+    }
+
+    if (stream.write(item)) {
+      return
+    }
+
+    await new Promise<void>((resolvePromise, rejectPromise) => {
+      function cleanup() {
+        stream.off("drain", onDrain)
+        stream.off("error", onError)
+        stream.off("close", onClose)
+      }
+
+      function onDrain() {
+        cleanup()
+        resolvePromise()
+      }
+
+      function onError(error: Error) {
+        cleanup()
+        rejectPromise(error)
+      }
+
+      function onClose() {
+        cleanup()
+        rejectPromise(new Error("Sitemap stream closed before draining"))
+      }
+
+      stream.once("drain", onDrain)
+      stream.once("error", onError)
+      stream.once("close", onClose)
+    })
+  }
+
+  private async generateForMediaType(
+    mediaType: MediaTypeConfig,
+    stagingDir: string,
+    clientBaseUrl: string,
+  ): Promise<void> {
+    const response = await this.getSourceData(mediaType.fileName)
+    const sourceStream = Readable.fromWeb(
+      response.body as unknown as NodeWebReadableStream<Uint8Array>,
+    )
+    const gunzip = createGunzip()
+
+    const decompressPromise = pipeline(sourceStream, gunzip)
+    // Prevent unhandled rejection if the consumer loop fails before awaiting decompressPromise
+    decompressPromise.catch(() => {
+    })
+
+    const languageJobs = sitemapLanguages.map((language) => {
+      const source = new PassThrough({
+        objectMode: true,
+        highWaterMark: STREAM_HIGH_WATER_MARK,
+      })
+
+      const done = simpleSitemapAndIndex({
+        limit: SITEMAP_ITEM_LIMIT,
+        hostname: clientBaseUrl,
+        sitemapHostname: `${clientBaseUrl}/sitemaps/details/${mediaType.type}/${language.code}/`,
+        destinationDir: resolve(stagingDir, mediaType.type, language.code),
+        sourceData: source,
+        gzip: false,
+      })
+      done.catch(() => {
+      })
+
+      return { language, source, done }
+    })
+
+    const rl = createInterface({
+      input: gunzip,
+      crlfDelay: Infinity,
+    })
+
+    let linkCount = 0
+    this.logger.log(`Start streaming sitemap generation for ${mediaType.type}...`)
+
     try {
-      const dirPath = resolve(process.cwd(), "sitemaps", "details")
-      await fs.rm(dirPath, { force: true, recursive: true })
+      for await (const line of rl) {
+        for (const match of line.matchAll(idRegex)) {
+          const id = match[1]
+          linkCount++
+
+          for (const job of languageJobs) {
+            await this.writeWithBackpressure(job.source, {
+              url: `${job.language.urlPrefix}/details/${mediaType.type}/${id}`,
+              priority: 0.7,
+            })
+          }
+        }
+      }
+
+      for (const job of languageJobs) {
+        job.source.end()
+      }
+
+      await Promise.all([
+        decompressPromise,
+        ...languageJobs.map(job => job.done),
+      ])
+
+      this.logger.log(
+        `Finish generate sitemap for ${mediaType.type} (${sitemapLanguages.map(l => l.code).join(", ")}). Link count: ${linkCount}.`,
+      )
     }
     catch (error) {
-      this.logger.error(error, "Failed to clear sitemap folder")
+      const err = error instanceof Error ? error : new Error(String(error))
+      rl.close()
+      gunzip.destroy(err)
+      sourceStream.destroy(err)
+      for (const job of languageJobs) {
+        job.source.destroy(err)
+      }
+
+      await Promise.allSettled([
+        decompressPromise,
+        ...languageJobs.map(job => job.done),
+      ])
+
+      this.logger.error(
+        err,
+        `Failed to generate sitemap for ${mediaType.type}!`,
+      )
+      throw err
+    }
+  }
+
+  private async pathExists(path: string): Promise<boolean> {
+    try {
+      await fs.access(path)
+      return true
+    }
+    catch {
+      return false
+    }
+  }
+
+  private async swapSitemapDirectory(
+    stagingDir: string,
+    targetDir: string,
+    backupDir: string,
+  ): Promise<void> {
+    await fs.rm(backupDir, { force: true, recursive: true })
+
+    const hadTarget = await this.pathExists(targetDir)
+    if (hadTarget) {
+      await fs.rename(targetDir, backupDir)
+    }
+
+    try {
+      await fs.rename(stagingDir, targetDir)
+    }
+    catch (error) {
+      if (hadTarget && await this.pathExists(backupDir)) {
+        await fs.rename(backupDir, targetDir).catch(() => {
+        })
+      }
+      throw error
+    }
+
+    if (hadTarget) {
+      await fs.rm(backupDir, { force: true, recursive: true })
     }
   }
 
   async generate() {
-    // const modifiedDate = this.getLastModifiedDate()
-    await this.clearSitemapFolder()
-    for (const mediaType of this.mediaTypes) {
-      const data = await this.getSourceData(mediaType.fileMame)
+    const baseDir = resolve(process.cwd(), "sitemaps")
+    const targetDir = resolve(baseDir, "details")
+    const stagingDir = resolve(baseDir, ".details-tmp")
+    const backupDir = resolve(baseDir, ".details-old")
+    const clientBaseUrl = this.configService.get("CLIENT_BASE_URL")
 
-      const body = await data.arrayBuffer()
-      const unzippedData = await unzipAsync(body)
-      const parsedData = unzippedData.toString()
+    await fs.mkdir(baseDir, { recursive: true })
+    await fs.rm(stagingDir, { force: true, recursive: true })
 
-      const ids = Array.from(parsedData.matchAll(idRegex), match => match[1])
-
-      for (const language of sitemapLanguages) {
-        const sitemapItems = ids.map(id => ({
-          url: `${language.urlPrefix}/details/${mediaType.type}/${id}`,
-          // changefreq: EnumChangefreq.DAILY,
-          // lastmod: modifiedDate,
-          priority: 0.7,
-        }))
-
-        this.logger.log(
-          `Start generate sitemap for ${mediaType.type}/${language.code}. Link count: ${sitemapItems.length}.`,
-        )
-        await simpleSitemapAndIndex({
-          limit: 10000,
-          hostname: this.configService.get("CLIENT_BASE_URL"),
-          sitemapHostname: `${this.configService.get("CLIENT_BASE_URL")}/sitemaps/details/${mediaType.type}/${language.code}/`,
-          destinationDir: `./sitemaps/details/${mediaType.type}/${language.code}/`,
-          sourceData: sitemapItems,
-          gzip: false,
-        })
-          .then(() => {
-            this.logger.log(`Finish generate sitemap for ${mediaType.type}/${language.code}!`)
-          })
-          .catch(() => {
-            this.logger.error(
-              `Failed to generate sitemap for ${mediaType.type}/${language.code}!`,
-            )
-          })
+    try {
+      for (const mediaType of this.mediaTypes) {
+        await this.generateForMediaType(mediaType, stagingDir, clientBaseUrl)
       }
+
+      await this.swapSitemapDirectory(stagingDir, targetDir, backupDir)
+    }
+    finally {
+      await fs.rm(stagingDir, { force: true, recursive: true }).catch(() => {
+      })
     }
   }
 }

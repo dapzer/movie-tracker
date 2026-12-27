@@ -1,18 +1,20 @@
+import process from "node:process"
 import { parentPort } from "node:worker_threads"
 import { ConfigService } from "@nestjs/config"
 import { GenerateDetailsSitemapsService } from "@/services/sitemaps/generateDetailsSitemap/generateDetailsSitemap.service"
 import "dotenv/config"
 
-const configService = new ConfigService()
-let generateDetailsSitemapsService = new GenerateDetailsSitemapsService(
-  configService,
-)
+async function run() {
+  const configService = new ConfigService()
+  const generateDetailsSitemapsService = new GenerateDetailsSitemapsService(
+    configService,
+  )
 
-parentPort.on("message", async (message) => {
-  if (message === "generate") {
-    await generateDetailsSitemapsService.generate()
-    generateDetailsSitemapsService = new GenerateDetailsSitemapsService(
-      configService,
-    )
-  }
+  await generateDetailsSitemapsService.generate()
+  parentPort?.postMessage({ status: "done" })
+}
+
+run().catch((error) => {
+  console.error("Sitemap worker failed:", error)
+  process.exitCode = 1
 })
