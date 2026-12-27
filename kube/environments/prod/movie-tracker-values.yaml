@@ -44,7 +44,7 @@ backend:
       traefik.ingress.kubernetes.io/router.entrypoints: websecure
 
 dbx:
-  enabled: false
+  enabled: true
   ingress:
     enabled: true
     annotations:

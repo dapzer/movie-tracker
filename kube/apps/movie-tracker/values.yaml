@@ -224,7 +224,14 @@ dbx:
   env:
     DBX_PORT: "4224"
     DBX_DATA_DIR: "/app/data"
-    DBX_DISABLE_PASSWORD: "true"
+    DBX_PASSWORD:
+      valueFrom:
+        secretKeyRef:
+          name: movie-tracker-secrets
+          key: DBX_PASSWORD
+  emptyDirs:
+    - name: tmp
+      mountPath: /tmp
   persistence:
     - name: data
       enabled: true
