@@ -2,8 +2,8 @@
 
 ## Cluster Topology
 
-- **Node 1 (`workload=apps`)**: `k3s server` (control-plane + application workloads: Traefik, cert-manager, Harbor, Argo CD, Movie Tracker, Umami).
-- **Node 2 (`workload=observability`, taint `workload=observability:NoSchedule`)**: `k3s agent` (VictoriaMetrics stack + Grafana, VictoriaLogs, OTel Collector, Uptrace + ClickHouse, exporters).
+- **Node 1 (`workload=apps`)**: `k3s server` (control-plane + core apps & Postgres databases: Traefik, cert-manager, Harbor, Argo CD, Movie Tracker frontend/backend/dbx/postgres, Umami Postgres, Uptrace Postgres).
+- **Node 2 (`workload=observability`, taint `workload=observability:NoSchedule`)**: `k3s agent` (Movie Tracker Valkey, Umami app, Uptrace app/ClickHouse/Valkey, VictoriaMetrics stack + Grafana, VictoriaLogs, OTel Collector, exporters).
 - **DaemonSets on BOTH nodes** (with `tolerations: [{ operator: Exists }]`): Cilium CNI (WireGuard encryption + kube-proxy replacement), `prometheus-node-exporter`, `victoria-logs-collector`.
 
 ## Directory Layout

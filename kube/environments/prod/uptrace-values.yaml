@@ -1,4 +1,4 @@
-# Production overrides for Uptrace umbrella chart (Node 2: workload=observability)
+# Production overrides for Uptrace umbrella chart (Node 2: workload=observability; Postgres on Node 1: workload=apps)
 
 clickhouse:
   persistence:

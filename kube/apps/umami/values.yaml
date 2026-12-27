@@ -1,4 +1,4 @@
-# Umbrella values for Umami (Node 1: workload=apps)
+# Umbrella values for Umami (app on Node 2: workload=observability; Postgres on Node 1: workload=apps)
 
 umami:
   enabled: true
@@ -84,7 +84,12 @@ umami:
           - protocol: TCP
             port: 3000
   nodeSelector:
-    workload: apps
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
 
 postgres:
   enabled: true

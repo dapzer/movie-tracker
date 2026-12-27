@@ -1,4 +1,4 @@
-# Umbrella values for Uptrace (Node 2: workload=observability)
+# Umbrella values for Uptrace (app/ClickHouse/Valkey on Node 2: workload=observability; Postgres on Node 1: workload=apps)
 
 uptrace:
   enabled: true
@@ -352,12 +352,7 @@ postgres:
           - protocol: TCP
             port: 5432
   nodeSelector:
-    workload: observability
-  tolerations:
-    - key: workload
-      operator: Equal
-      value: observability
-      effect: NoSchedule
+    workload: apps
 
 valkey:
   enabled: true

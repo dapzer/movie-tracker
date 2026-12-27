@@ -1,5 +1,5 @@
 # Prometheus Redis/Valkey Exporter Helm values (chart version 6.40.0)
-# Runs on Node 2 (workload=observability) and scrapes Movie Tracker Valkey on Node 1.
+# Runs on Node 2 (workload=observability) and scrapes Movie Tracker Valkey on Node 2.
 
 fullnameOverride: redis-exporter
 

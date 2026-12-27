@@ -1,4 +1,4 @@
-# Umbrella values for Movie Tracker (Node 1: workload=apps)
+# Umbrella values for Movie Tracker (Node 1: workload=apps; Valkey on Node 2: workload=observability)
 
 frontend:
   enabled: true
@@ -393,7 +393,12 @@ valkey:
           - protocol: TCP
             port: 6379
   nodeSelector:
-    workload: apps
+    workload: observability
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: observability
+      effect: NoSchedule
 
 # App-specific routing (/sitemaps/* rewrite to backend on apex domain)
 routing:
