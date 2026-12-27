@@ -66,9 +66,25 @@ postgres:
     intervalMinutes: 480
 
 valkey:
+  args:
+    - "--save"
+    - "60"
+    - "1"
+    - "--loglevel"
+    - "warning"
+    - "--maxmemory"
+    - "3gb"
+    - "--maxmemory-policy"
+    - "allkeys-lru"
   persistence:
     storageClass: local-path
     size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 4Gi
 
 routing:
   enabled: true
