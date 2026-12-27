@@ -7,7 +7,6 @@ replicaCount: 1
 
 image:
   repository: otel/opentelemetry-collector-contrib
-  tag: "0.123.0"
 
 fullnameOverride: otel-collector
 
@@ -76,7 +75,7 @@ config:
       timeout: 10s
 
   exporters:
-    otlp:
+    otlp_grpc:
       endpoint: ${env:UPTRACE_OTLP_ENDPOINT}
       tls:
         insecure: true
@@ -88,11 +87,11 @@ config:
       traces:
         receivers: [otlp]
         processors: [batch]
-        exporters: [otlp]
+        exporters: [otlp_grpc]
       metrics:
         receivers: [otlp, redis, postgresql]
         processors: [cumulativetodelta, batch, resourcedetection]
-        exporters: [otlp]
+        exporters: [otlp_grpc]
 
 resources:
   requests:
