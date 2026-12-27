@@ -2,7 +2,7 @@ apiVersion: v2
 name: umami
 description: Umbrella Helm chart for Umami web analytics (reusing base app and postgres charts)
 type: application
-version: 0.1.1
+version: 0.1.2
 appVersion: "3.5.1"
 
 dependencies:
@@ -11,5 +11,5 @@ dependencies:
     version: "0.1.2"
     repository: "file://../../charts/app"
   - name: postgres
-    version: "0.1.0"
+    version: "0.1.1"
     repository: "file://../../charts/postgres"

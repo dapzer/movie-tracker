@@ -68,6 +68,18 @@ backup:
     repository: nfrastack/db-backup
     tag: "5.2.0"
     pullPolicy: IfNotPresent
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+      add:
+        - CHOWN
+        - DAC_OVERRIDE
+        - FOWNER
+        - SETGID
+        - SETUID
+        - KILL
   existingSecret: ""
   env:
     SETUP_TYPE: MANUAL

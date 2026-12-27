@@ -2,7 +2,7 @@ apiVersion: v2
 name: movie-tracker
 description: Umbrella Helm chart for Movie Tracker (frontend, backend, postgres, valkey, dbx, migrations, backups)
 type: application
-version: 0.1.2
+version: 0.1.3
 appVersion: "1.0.0"
 
 dependencies:
@@ -19,7 +19,7 @@ dependencies:
     version: "0.1.2"
     repository: "file://../../charts/app"
   - name: postgres
-    version: "0.1.0"
+    version: "0.1.1"
     repository: "file://../../charts/postgres"
   - name: valkey
     version: "0.1.0"

@@ -36,11 +36,10 @@ spec:
         - name: db-backup
           image: "{{ .Values.backup.image.repository }}:{{ .Values.backup.image.tag }}"
           imagePullPolicy: {{ .Values.backup.image.pullPolicy }}
+          {{- with .Values.backup.securityContext }}
           securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- if .Values.backup.env }}
           env:
             {{- range $key, $val := .Values.backup.env }}
