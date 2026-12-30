@@ -22,7 +22,7 @@ backend:
   replicaCount: 3
   image:
     repository: registry.movie-tracker.app/movie-tracker/backend
-    tag: "v1.0.0"
+    tag: "v1.1.0"
   configMap:
     data:
       NODE_OPTIONS: "--max-old-space-size=4096"
