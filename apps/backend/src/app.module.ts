@@ -2,7 +2,7 @@ import KeyvRedis from "@keyv/redis"
 import { getMillisecondsFromHours, getMillisecondsFromMins } from "@movie-tracker/utils"
 import { ThrottlerStorageRedisService } from "@nest-lab/throttler-storage-redis"
 import { CacheModule } from "@nestjs/cache-manager"
-import { Module, RequestMethod } from "@nestjs/common"
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from "@nestjs/common"
 import { ConfigModule, ConfigService } from "@nestjs/config"
 import { ScheduleModule } from "@nestjs/schedule"
 import { ThrottlerModule } from "@nestjs/throttler"
@@ -13,6 +13,8 @@ import { HttpDeliveryModule } from "@/delivery/http/httpDelivery.module"
 import { DrizzleModule } from "@/services/drizzle/drizzle.module"
 import { MailModule } from "@/services/mail/mail.module"
 import { RedlockModule } from "@/services/redlock/redlock.module"
+import { UserActivityMiddleware } from "@/services/userActivity/userActivity.middleware"
+import { UserActivityServiceModule } from "@/services/userActivity/userActivity.module"
 import { config } from "@/shared/constants"
 import { envSchema } from "@/shared/schemas/envSchema"
 
@@ -85,7 +87,14 @@ import { envSchema } from "@/shared/schemas/envSchema"
     }),
     DrizzleModule,
     MailModule,
+    UserActivityServiceModule,
     HttpDeliveryModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(UserActivityMiddleware)
+      .forRoutes({ path: "/*path", method: RequestMethod.ALL })
+  }
+}

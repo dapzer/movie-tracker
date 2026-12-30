@@ -148,6 +148,13 @@
       "when": 1797187171078,
       "tag": "0020_media_recommendations",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798644355568,
+      "tag": "0021_user_daily_activity",
+      "breakpoints": true
     }
   ]
 }
