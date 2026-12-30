@@ -507,7 +507,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 3,
+        "w": 4,
         "x": 0,
         "y": 6
       },
@@ -547,19 +547,6 @@
       "type": "stat"
     },
     {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 11
-      },
-      "id": 102,
-      "panels": [],
-      "title": "Engagement",
-      "type": "row"
-    },
-    {
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "movietracker-postgres"
@@ -577,8 +564,8 @@
       "gridPos": {
         "h": 5,
         "w": 4,
-        "x": 0,
-        "y": 12
+        "x": 4,
+        "y": 6
       },
       "id": 12,
       "options": {
@@ -633,8 +620,8 @@
       "gridPos": {
         "h": 5,
         "w": 4,
-        "x": 4,
-        "y": 12
+        "x": 8,
+        "y": 6
       },
       "id": 13,
       "options": {
@@ -689,8 +676,8 @@
       "gridPos": {
         "h": 5,
         "w": 4,
-        "x": 8,
-        "y": 12
+        "x": 12,
+        "y": 6
       },
       "id": 14,
       "options": {
@@ -745,8 +732,8 @@
       "gridPos": {
         "h": 5,
         "w": 4,
-        "x": 12,
-        "y": 12
+        "x": 16,
+        "y": 6
       },
       "id": 15,
       "options": {
@@ -801,8 +788,8 @@
       "gridPos": {
         "h": 5,
         "w": 4,
-        "x": 16,
-        "y": 12
+        "x": 20,
+        "y": 6
       },
       "id": 16,
       "options": {
@@ -840,68 +827,12 @@
       "type": "stat"
     },
     {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "red",
-            "mode": "fixed"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 20,
-        "y": 12
-      },
-      "id": 17,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) AS value FROM user_bans WHERE revoked_at IS NULL",
-          "refId": "A"
-        }
-      ],
-      "title": "Active bans",
-      "type": "stat"
-    },
-    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 11
       },
       "id": 101,
       "panels": [],
@@ -962,7 +893,7 @@
         "h": 9,
         "w": 16,
         "x": 0,
-        "y": 18
+        "y": 12
       },
       "id": 7,
       "options": {
@@ -1017,7 +948,7 @@
         "h": 9,
         "w": 8,
         "x": 16,
-        "y": 18
+        "y": 12
       },
       "id": 8,
       "options": {
@@ -1096,7 +1027,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 27
+        "y": 21
       },
       "id": 9,
       "options": {
@@ -1194,7 +1125,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 27
+        "y": 21
       },
       "id": 11,
       "options": {
@@ -1233,7 +1164,1052 @@
         "h": 1,
         "w": 24,
         "x": 0,
+        "y": 29
+      },
+      "id": 104,
+      "panels": [],
+      "title": "User activity",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "DAU (today): unique authenticated users with at least one tracked request today (UTC). Source: user_daily_activity.activity_date = today.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 30
+      },
+      "id": 22,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS value FROM user_daily_activity WHERE activity_date = (NOW() AT TIME ZONE 'UTC')::date",
+          "refId": "A"
+        }
+      ],
+      "title": "DAU (today)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "WAU (7d): unique authenticated users active on at least one day in the rolling 7-day window (today and the previous 6 UTC days).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 30
+      },
+      "id": 23,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 6",
+          "refId": "A"
+        }
+      ],
+      "title": "WAU (7d)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "MAU (30d): unique authenticated users active on at least one day in the rolling 30-day window (today and the previous 29 UTC days).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 30
+      },
+      "id": 24,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT user_id) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29",
+          "refId": "A"
+        }
+      ],
+      "title": "MAU (30d)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Stickiness = DAU (today) / MAU (30d) × 100%. Measures how frequently monthly active users return on a daily basis.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "orange",
+            "mode": "fixed"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 30
+      },
+      "id": 25,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(ROUND(100.0 * COUNT(DISTINCT user_id) FILTER (WHERE activity_date = (NOW() AT TIME ZONE 'UTC')::date) / NULLIF(COUNT(DISTINCT user_id), 0), 1), 0) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29",
+          "refId": "A"
+        }
+      ],
+      "title": "Stickiness (DAU/MAU)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Mutating MAU % = users with last_mutated_at IS NOT NULL / total 30d MAU × 100%. A mutation is any successful (2xx) POST/PUT/PATCH/DELETE request excluding auth and list views.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "cyan",
+            "mode": "fixed"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 30
+      },
+      "id": 26,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(ROUND(100.0 * COUNT(DISTINCT user_id) FILTER (WHERE last_mutated_at IS NOT NULL) / NULLIF(COUNT(DISTINCT user_id), 0), 1), 0) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29",
+          "refId": "A"
+        }
+      ],
+      "title": "Mutating MAU (30d)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Active last 30m: unique authenticated users whose last_seen_at is within the last 30 minutes (updated at most once every 15 minutes per user).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "light-blue",
+            "mode": "fixed"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 30
+      },
+      "id": 27,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 1 AND last_seen_at >= NOW() - INTERVAL '30 minutes'",
+          "refId": "A"
+        }
+      ],
+      "title": "Active last 30m",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Rolling active user metrics per UTC day:\n- DAU: unique active users on that day\n- Mutating DAU: users who made at least one successful mutation (2xx POST/PUT/PATCH/DELETE, excl. auth & list views) on that day\n- WAU: unique active users in the 7-day window ending on that day\n- MAU: unique active users in the 30-day window ending on that day\n- Mutating MAU: unique users with at least one mutation in the 30-day window ending on that day",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 14,
+        "x": 0,
         "y": 35
+      },
+      "id": 28,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day) AS \"DAU\", (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day AND a.last_mutated_at IS NOT NULL) AS \"Mutating DAU\", (SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 6 AND d.day) AS \"WAU\", (SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 29 AND d.day) AS \"MAU\", (SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 29 AND d.day AND a.last_mutated_at IS NOT NULL) AS \"Mutating MAU\" FROM days d ORDER BY d.day",
+          "refId": "A"
+        }
+      ],
+      "title": "DAU / WAU / MAU",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Daily active users (UTC) split by engagement type:\n- Mutating: users who made at least one successful mutating request (last_mutated_at IS NOT NULL)\n- Read-only: users who only browsed/read without mutating data (last_mutated_at IS NULL)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.75,
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mutating"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Read-only"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 14,
+        "y": 35
+      },
+      "id": 29,
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", COUNT(a.user_id) FILTER (WHERE a.last_mutated_at IS NOT NULL) AS \"Mutating\", COUNT(a.user_id) FILTER (WHERE a.last_mutated_at IS NULL) AS \"Read-only\" FROM days d LEFT JOIN user_daily_activity a ON a.activity_date = d.day GROUP BY d.day ORDER BY d.day",
+          "refId": "A"
+        }
+      ],
+      "title": "DAU: Mutating vs Read-only",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Daily engagement ratios (UTC):\n- Stickiness (DAU/MAU): that day's DAU divided by the 30-day rolling MAU ending on that day (%)\n- Daily mutation rate: share of that day's DAU who performed at least one successful mutation (%)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 44
+      },
+      "id": 30,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", ROUND(100.0 * (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day) / NULLIF((SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 29 AND d.day), 0), 1) AS \"Stickiness (DAU/MAU)\", ROUND(100.0 * (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day AND a.last_mutated_at IS NOT NULL) / NULLIF((SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day), 0), 1) AS \"Daily mutation rate\" FROM days d ORDER BY d.day",
+          "refId": "A"
+        }
+      ],
+      "title": "Stickiness & Mutation rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Daily active users (UTC) split by account age:\n- New: users whose signup date (users.created_at in UTC) equals that day\n- Returning: users registered on an earlier day (including deleted accounts)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.75,
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "New"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Returning"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 44
+      },
+      "id": 31,
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", COUNT(a.user_id) FILTER (WHERE u.id IS NOT NULL AND (u.created_at AT TIME ZONE 'UTC')::date = d.day) AS \"New\", COUNT(a.user_id) FILTER (WHERE u.id IS NULL OR (u.created_at AT TIME ZONE 'UTC')::date < d.day) AS \"Returning\" FROM days d LEFT JOIN user_daily_activity a ON a.activity_date = d.day LEFT JOIN users u ON u.id = a.user_id GROUP BY d.day ORDER BY d.day",
+          "refId": "A"
+        }
+      ],
+      "title": "DAU: New vs Returning",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "L1–L30 power user distribution over the last 30 UTC days:\n- X-axis (active_days): number of distinct days a user was active (1 to 30)\n- Y-axis (users): count of users with that many active days",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 52
+      },
+      "id": 32,
+      "options": {
+        "barRadius": 0.2,
+        "barWidth": 0.7,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "hideZeros": true,
+          "mode": "single",
+          "sort": "none"
+        },
+        "xField": "active_days",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT active_days, COUNT(*) AS users FROM (SELECT user_id, COUNT(*) AS active_days FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29 GROUP BY user_id) s GROUP BY active_days ORDER BY active_days",
+          "refId": "A"
+        }
+      ],
+      "title": "Power user curve (active days in 30d)",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Daily activity duration between first_seen_at and last_seen_at (minutes, 15m throttle resolution):\n- Avg span (all): average span across all active users that day (single-visit users = 0m)\n- Median span (multi-visit): median span among users with last_seen_at > first_seen_at (active >15m or multiple visits that day)",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0,
+          "unit": "m"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 52
+      },
+      "id": 33,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT (activity_date::timestamp AT TIME ZONE 'UTC') AS \"time\", ROUND((AVG(EXTRACT(EPOCH FROM (last_seen_at - first_seen_at))) / 60.0)::numeric, 1) AS \"Avg span (all)\", ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (last_seen_at - first_seen_at))) FILTER (WHERE last_seen_at > first_seen_at) / 60.0)::numeric, 1) AS \"Median span (multi-visit)\" FROM user_daily_activity WHERE activity_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date GROUP BY activity_date ORDER BY activity_date",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily activity span",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "movietracker-postgres"
+      },
+      "description": "Weekly signup cohort retention (last 12 weeks, UTC). Empty cells indicate windows not yet reached:\n- Cohort week: Monday of signup week (UTC)\n- Signups: total users registered in that week\n- D0 active %: active on their signup day\n- D0 mutated %: performed a mutation on their signup day (Day-0 activation)\n- D1 %: returned on signup_date + 1 day\n- W1 %: returned during days 7–13 after signup\n- W2 %: returned during days 14–20 after signup\n- M1 %: returned during days 30–36 after signup\n- M1 mutated %: performed a mutation during days 30–36 after signup",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "semi-dark-red",
+                "value": 0.1
+              },
+              {
+                "color": "semi-dark-orange",
+                "value": 15
+              },
+              {
+                "color": "semi-dark-yellow",
+                "value": 30
+              },
+              {
+                "color": "semi-dark-green",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/%$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 60
+      },
+      "id": 34,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true
+      },
+      "pluginVersion": "13.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "movietracker-postgres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH cohorts AS (SELECT id AS user_id, date_trunc('week', created_at AT TIME ZONE 'UTC')::date AS cohort_week, (created_at AT TIME ZONE 'UTC')::date AS signup_date FROM users WHERE created_at >= NOW() - INTERVAL '12 weeks') SELECT to_char(c.cohort_week, 'YYYY-MM-DD') AS \"Cohort week\", COUNT(DISTINCT c.user_id) AS \"Signups\", ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date = c.signup_date) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) AS \"D0 active %\", ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date = c.signup_date AND a.last_mutated_at IS NOT NULL) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) AS \"D0 mutated %\", CASE WHEN c.cohort_week + 1 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date = c.signup_date + 1) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"D1 %\", CASE WHEN c.cohort_week + 7 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 7 AND c.signup_date + 13) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"W1 %\", CASE WHEN c.cohort_week + 14 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 14 AND c.signup_date + 20) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"W2 %\", CASE WHEN c.cohort_week + 30 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 30 AND c.signup_date + 36) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"M1 %\", CASE WHEN c.cohort_week + 30 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 30 AND c.signup_date + 36 AND a.last_mutated_at IS NOT NULL) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"M1 mutated %\" FROM cohorts c LEFT JOIN user_daily_activity a ON a.user_id = c.user_id GROUP BY c.cohort_week ORDER BY c.cohort_week DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Weekly cohort retention",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 69
       },
       "id": 103,
       "panels": [],
@@ -1310,7 +2286,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 70
       },
       "id": 18,
       "options": {
@@ -1533,1051 +2509,6 @@
       ],
       "title": "Entities per table",
       "type": "timeseries"
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 45
-      },
-      "id": 104,
-      "panels": [],
-      "title": "User activity",
-      "type": "row"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "DAU (today): unique authenticated users with at least one tracked request today (UTC). Source: user_daily_activity.activity_date = today.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "blue",
-            "mode": "fixed"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 0,
-        "y": 46
-      },
-      "id": 22,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) AS value FROM user_daily_activity WHERE activity_date = (NOW() AT TIME ZONE 'UTC')::date",
-          "refId": "A"
-        }
-      ],
-      "title": "DAU (today)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "WAU (7d): unique authenticated users active on at least one day in the rolling 7-day window (today and the previous 6 UTC days).",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "purple",
-            "mode": "fixed"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 4,
-        "y": 46
-      },
-      "id": 23,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(DISTINCT user_id) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 6",
-          "refId": "A"
-        }
-      ],
-      "title": "WAU (7d)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "MAU (30d): unique authenticated users active on at least one day in the rolling 30-day window (today and the previous 29 UTC days).",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "green",
-            "mode": "fixed"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 8,
-        "y": 46
-      },
-      "id": 24,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(DISTINCT user_id) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29",
-          "refId": "A"
-        }
-      ],
-      "title": "MAU (30d)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Stickiness = DAU (today) / MAU (30d) × 100%. Measures how frequently monthly active users return on a daily basis.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "orange",
-            "mode": "fixed"
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 12,
-        "y": 46
-      },
-      "id": 25,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COALESCE(ROUND(100.0 * COUNT(DISTINCT user_id) FILTER (WHERE activity_date = (NOW() AT TIME ZONE 'UTC')::date) / NULLIF(COUNT(DISTINCT user_id), 0), 1), 0) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29",
-          "refId": "A"
-        }
-      ],
-      "title": "Stickiness (DAU/MAU)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Mutating MAU % = users with last_mutated_at IS NOT NULL / total 30d MAU × 100%. A mutation is any successful (2xx) POST/PUT/PATCH/DELETE request excluding auth and list views.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "cyan",
-            "mode": "fixed"
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 16,
-        "y": 46
-      },
-      "id": 26,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COALESCE(ROUND(100.0 * COUNT(DISTINCT user_id) FILTER (WHERE last_mutated_at IS NOT NULL) / NULLIF(COUNT(DISTINCT user_id), 0), 1), 0) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29",
-          "refId": "A"
-        }
-      ],
-      "title": "Mutating MAU (30d)",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Active last 30m: unique authenticated users whose last_seen_at is within the last 30 minutes (updated at most once every 15 minutes per user).",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "light-blue",
-            "mode": "fixed"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 20,
-        "y": 46
-      },
-      "id": 27,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) AS value FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 1 AND last_seen_at >= NOW() - INTERVAL '30 minutes'",
-          "refId": "A"
-        }
-      ],
-      "title": "Active last 30m",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Rolling active user metrics per UTC day:\n- DAU: unique active users on that day\n- Mutating DAU: users who made at least one successful mutation (2xx POST/PUT/PATCH/DELETE, excl. auth & list views) on that day\n- WAU: unique active users in the 7-day window ending on that day\n- MAU: unique active users in the 30-day window ending on that day\n- Mutating MAU: unique users with at least one mutation in the 30-day window ending on that day",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "opacity",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "min": 0,
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 14,
-        "x": 0,
-        "y": 51
-      },
-      "id": 28,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max",
-            "mean"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "time_series",
-          "rawQuery": true,
-          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day) AS \"DAU\", (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day AND a.last_mutated_at IS NOT NULL) AS \"Mutating DAU\", (SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 6 AND d.day) AS \"WAU\", (SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 29 AND d.day) AS \"MAU\", (SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 29 AND d.day AND a.last_mutated_at IS NOT NULL) AS \"Mutating MAU\" FROM days d ORDER BY d.day",
-          "refId": "A"
-        }
-      ],
-      "title": "DAU / WAU / MAU",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Daily active users (UTC) split by engagement type:\n- Mutating: users who made at least one successful mutating request (last_mutated_at IS NOT NULL)\n- Read-only: users who only browsed/read without mutating data (last_mutated_at IS NULL)",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.75,
-            "drawStyle": "bars",
-            "fillOpacity": 85,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "normal"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "min": 0,
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mutating"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "green",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Read-only"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "blue",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 10,
-        "x": 14,
-        "y": 51
-      },
-      "id": 29,
-      "options": {
-        "legend": {
-          "calcs": [
-            "sum",
-            "mean"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "time_series",
-          "rawQuery": true,
-          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", COUNT(a.user_id) FILTER (WHERE a.last_mutated_at IS NOT NULL) AS \"Mutating\", COUNT(a.user_id) FILTER (WHERE a.last_mutated_at IS NULL) AS \"Read-only\" FROM days d LEFT JOIN user_daily_activity a ON a.activity_date = d.day GROUP BY d.day ORDER BY d.day",
-          "refId": "A"
-        }
-      ],
-      "title": "DAU: Mutating vs Read-only",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Daily engagement ratios (UTC):\n- Stickiness (DAU/MAU): that day's DAU divided by the 30-day rolling MAU ending on that day (%)\n- Daily mutation rate: share of that day's DAU who performed at least one successful mutation (%)",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "opacity",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "max": 100,
-          "min": 0,
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 60
-      },
-      "id": 30,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "mean"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "time_series",
-          "rawQuery": true,
-          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", ROUND(100.0 * (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day) / NULLIF((SELECT COUNT(DISTINCT a.user_id) FROM user_daily_activity a WHERE a.activity_date BETWEEN d.day - 29 AND d.day), 0), 1) AS \"Stickiness (DAU/MAU)\", ROUND(100.0 * (SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day AND a.last_mutated_at IS NOT NULL) / NULLIF((SELECT COUNT(*) FROM user_daily_activity a WHERE a.activity_date = d.day), 0), 1) AS \"Daily mutation rate\" FROM days d ORDER BY d.day",
-          "refId": "A"
-        }
-      ],
-      "title": "Stickiness & Mutation rate",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Daily active users (UTC) split by account age:\n- New: users whose signup date (users.created_at in UTC) equals that day\n- Returning: users registered on an earlier day (including deleted accounts)",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.75,
-            "drawStyle": "bars",
-            "fillOpacity": 85,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "normal"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "min": 0,
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "New"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "orange",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Returning"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "purple",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 60
-      },
-      "id": 31,
-      "options": {
-        "legend": {
-          "calcs": [
-            "sum",
-            "mean"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "time_series",
-          "rawQuery": true,
-          "rawSql": "WITH days AS (SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date, LEAST(($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date, (NOW() AT TIME ZONE 'UTC')::date), INTERVAL '1 day')::date AS day) SELECT (d.day::timestamp AT TIME ZONE 'UTC') AS \"time\", COUNT(a.user_id) FILTER (WHERE u.id IS NOT NULL AND (u.created_at AT TIME ZONE 'UTC')::date = d.day) AS \"New\", COUNT(a.user_id) FILTER (WHERE u.id IS NULL OR (u.created_at AT TIME ZONE 'UTC')::date < d.day) AS \"Returning\" FROM days d LEFT JOIN user_daily_activity a ON a.activity_date = d.day LEFT JOIN users u ON u.id = a.user_id GROUP BY d.day ORDER BY d.day",
-          "refId": "A"
-        }
-      ],
-      "title": "DAU: New vs Returning",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "L1–L30 power user distribution over the last 30 UTC days:\n- X-axis (active_days): number of distinct days a user was active (1 to 30)\n- Y-axis (users): count of users with that many active days",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "purple",
-            "mode": "fixed"
-          },
-          "custom": {
-            "fillOpacity": 80,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineWidth": 1,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            }
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 68
-      },
-      "id": 32,
-      "options": {
-        "barRadius": 0.2,
-        "barWidth": 0.7,
-        "fullHighlight": false,
-        "groupWidth": 0.7,
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "orientation": "vertical",
-        "showValue": "auto",
-        "stacking": "none",
-        "tooltip": {
-          "hideZeros": true,
-          "mode": "single",
-          "sort": "none"
-        },
-        "xField": "active_days",
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT active_days, COUNT(*) AS users FROM (SELECT user_id, COUNT(*) AS active_days FROM user_daily_activity WHERE activity_date >= (NOW() AT TIME ZONE 'UTC')::date - 29 GROUP BY user_id) s GROUP BY active_days ORDER BY active_days",
-          "refId": "A"
-        }
-      ],
-      "title": "Power user curve (active days in 30d)",
-      "type": "barchart"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Daily activity duration between first_seen_at and last_seen_at (minutes, 15m throttle resolution):\n- Avg span (all): average span across all active users that day (single-visit users = 0m)\n- Median span (multi-visit): median span among users with last_seen_at > first_seen_at (active >15m or multiple visits that day)",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "opacity",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "showValues": false,
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "min": 0,
-          "unit": "m"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 68
-      },
-      "id": 33,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "mean"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "time_series",
-          "rawQuery": true,
-          "rawSql": "SELECT (activity_date::timestamp AT TIME ZONE 'UTC') AS \"time\", ROUND((AVG(EXTRACT(EPOCH FROM (last_seen_at - first_seen_at))) / 60.0)::numeric, 1) AS \"Avg span (all)\", ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (last_seen_at - first_seen_at))) FILTER (WHERE last_seen_at > first_seen_at) / 60.0)::numeric, 1) AS \"Median span (multi-visit)\" FROM user_daily_activity WHERE activity_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date GROUP BY activity_date ORDER BY activity_date",
-          "refId": "A"
-        }
-      ],
-      "title": "Daily activity span",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "movietracker-postgres"
-      },
-      "description": "Weekly signup cohort retention (last 12 weeks, UTC). Empty cells indicate windows not yet reached:\n- Cohort week: Monday of signup week (UTC)\n- Signups: total users registered in that week\n- D0 active %: active on their signup day\n- D0 mutated %: performed a mutation on their signup day (Day-0 activation)\n- D1 %: returned on signup_date + 1 day\n- W1 %: returned during days 7–13 after signup\n- W2 %: returned during days 14–20 after signup\n- M1 %: returned during days 30–36 after signup\n- M1 mutated %: performed a mutation during days 30–36 after signup",
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "semi-dark-red",
-                "value": 0.1
-              },
-              {
-                "color": "semi-dark-orange",
-                "value": 15
-              },
-              {
-                "color": "semi-dark-yellow",
-                "value": 30
-              },
-              {
-                "color": "semi-dark-green",
-                "value": 50
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "/%$/"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "mode": "basic",
-                  "type": "color-background"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 24,
-        "x": 0,
-        "y": 76
-      },
-      "id": 34,
-      "options": {
-        "cellHeight": "sm",
-        "footer": {
-          "countRows": false,
-          "fields": "",
-          "reducer": [
-            "sum"
-          ],
-          "show": false
-        },
-        "showHeader": true
-      },
-      "pluginVersion": "13.1.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "movietracker-postgres"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "WITH cohorts AS (SELECT id AS user_id, date_trunc('week', created_at AT TIME ZONE 'UTC')::date AS cohort_week, (created_at AT TIME ZONE 'UTC')::date AS signup_date FROM users WHERE created_at >= NOW() - INTERVAL '12 weeks') SELECT to_char(c.cohort_week, 'YYYY-MM-DD') AS \"Cohort week\", COUNT(DISTINCT c.user_id) AS \"Signups\", ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date = c.signup_date) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) AS \"D0 active %\", ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date = c.signup_date AND a.last_mutated_at IS NOT NULL) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) AS \"D0 mutated %\", CASE WHEN c.cohort_week + 1 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date = c.signup_date + 1) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"D1 %\", CASE WHEN c.cohort_week + 7 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 7 AND c.signup_date + 13) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"W1 %\", CASE WHEN c.cohort_week + 14 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 14 AND c.signup_date + 20) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"W2 %\", CASE WHEN c.cohort_week + 30 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 30 AND c.signup_date + 36) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"M1 %\", CASE WHEN c.cohort_week + 30 <= (NOW() AT TIME ZONE 'UTC')::date THEN ROUND(100.0 * COUNT(DISTINCT a.user_id) FILTER (WHERE a.activity_date BETWEEN c.signup_date + 30 AND c.signup_date + 36 AND a.last_mutated_at IS NOT NULL) / NULLIF(COUNT(DISTINCT c.user_id), 0), 1) END AS \"M1 mutated %\" FROM cohorts c LEFT JOIN user_daily_activity a ON a.user_id = c.user_id GROUP BY c.cohort_week ORDER BY c.cohort_week DESC",
-          "refId": "A"
-        }
-      ],
-      "title": "Weekly cohort retention",
-      "type": "table"
     }
   ],
   "preload": false,
@@ -2597,6 +2528,6 @@
   "timezone": "browser",
   "title": "Entity analytics",
   "uid": "40bc5a93-3340-4e81-9301-dc0c9c93dbe9",
-  "version": 22,
+  "version": 23,
   "weekStart": ""
 }
