@@ -3,6 +3,8 @@ import type { ManagedUserType } from "@movie-tracker/types"
 import { useLocalePath } from "#i18n"
 import { useI18n } from "#imports"
 import { useClipboard } from "@vueuse/core"
+import UsersTableActivityCell from "~/features/users/ui/usersTable/UsersTableActivityCell.vue"
+import UsersTableEntitiesCell from "~/features/users/ui/usersTable/UsersTableEntitiesCell.vue"
 import UsersTableRowActions from "~/features/users/ui/usersTable/UsersTableRowActions.vue"
 import { UiBadge } from "~/shared/ui/UiBadge"
 import { UiButton } from "~/shared/ui/UiButton"
@@ -73,10 +75,16 @@ const { copy, copied } = useClipboard({ copiedDuring: 1000 })
       </UiBadge>
     </UiTableCell>
     <UiTableCell>
-      {{ formatDateWithTime(props.user.createdAt, locale) }}
+      <UsersTableEntitiesCell :entities="props.user.entities" />
     </UiTableCell>
     <UiTableCell>
-      {{ formatDateWithTime(props.user.updatedAt, locale) }}
+      <UsersTableActivityCell
+        :activity="props.user.activity"
+        :updated-at="props.user.updatedAt"
+      />
+    </UiTableCell>
+    <UiTableCell>
+      {{ formatDateWithTime(props.user.createdAt, locale) }}
     </UiTableCell>
     <UiTableCell align="right">
       <UsersTableRowActions :user="props.user" />

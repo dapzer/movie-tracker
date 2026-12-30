@@ -75,6 +75,7 @@ export const users = pgTable("users", {
   mediaRatingsAccessLevel: userMediaRatingsAccessLevelEnum("media_ratings_access_level").default("PUBLIC").notNull(),
 }, table => [
   uniqueIndex("users_email_lower_unique").on(sql`lower(${table.email})`),
+  index("users_created_at_idx").on(table.createdAt),
 ])
 
 export const userBans = pgTable("user_bans", {
@@ -87,7 +88,9 @@ export const userBans = pgTable("user_bans", {
   revokedAt: timestamp("revoked_at", { precision: 3, mode: "date", withTimezone: true }),
   revokedBy: uuid("revoked_by").references(() => users.id, { onUpdate: "cascade", onDelete: "set null" }),
   expiresAt: timestamp("expires_at", { precision: 3, mode: "date", withTimezone: true }),
-})
+}, table => [
+  index("user_bans_user_id_idx").on(table.userId),
+])
 
 export const accounts = pgTable("accounts", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -131,7 +134,9 @@ export const mediaLists = pgTable("media_lists", {
   updatedAt: timestamp("updated_at", { precision: 3, mode: "date", withTimezone: true }).defaultNow().notNull().$onUpdate(() => new Date()),
   description: text(),
   accessLevel: mediaListAccessLevelEnum("access_level").default("PRIVATE").notNull(),
-})
+}, table => [
+  index("media_lists_user_id_idx").on(table.userId),
+])
 
 export const mediaItems = pgTable("media_items", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -147,6 +152,7 @@ export const mediaItems = pgTable("media_items", {
     table.mediaType,
     table.mediaListId,
   ),
+  index("media_items_media_list_id_idx").on(table.mediaListId),
 ])
 export const trackingData = pgTable("tracking_data", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -197,14 +203,18 @@ export const dataImports = pgTable("data_imports", {
   result: jsonb("result").notNull().$type<DataImportRawResultType>(),
   processedAt: timestamp("processed_at", { precision: 3, mode: "date", withTimezone: true }),
   createdAt: timestamp("created_at", { precision: 3, mode: "date", withTimezone: true }).defaultNow().notNull(),
-})
+}, table => [
+  index("data_imports_user_id_idx").on(table.userId),
+])
 
 export const recommendationSessions = pgTable("recommendation_sessions", {
   id: uuid().defaultRandom().primaryKey().notNull(),
   userId: uuid("user_id").notNull().references(() => users.id, { onUpdate: "cascade", onDelete: "cascade" }),
   createdAt: timestamp("created_at", { precision: 3, mode: "date", withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { precision: 3, mode: "date", withTimezone: true }).defaultNow().notNull().$onUpdate(() => new Date()),
-})
+}, table => [
+  index("recommendation_sessions_user_id_idx").on(table.userId),
+])
 
 export const mediaRecommendations = pgTable("media_recommendations", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -248,6 +258,7 @@ export const mediaListLikes = pgTable("media_list_likes", {
     table.mediaListId,
     table.userId,
   ),
+  index("media_list_likes_user_id_idx").on(table.userId),
 ])
 
 export const mediaListViews = pgTable("media_list_views", {
@@ -261,6 +272,7 @@ export const mediaListViews = pgTable("media_list_views", {
     table.mediaListId,
     table.userId,
   ),
+  index("media_list_views_user_id_idx").on(table.userId),
 ])
 
 export const userFollows = pgTable("user_follows", {
@@ -273,6 +285,7 @@ export const userFollows = pgTable("user_follows", {
     table.followerId,
     table.followingId,
   ),
+  index("user_follows_following_id_idx").on(table.followingId),
 ])
 
 export const mediaRatings = pgTable("media_ratings", {
@@ -290,6 +303,7 @@ export const mediaRatings = pgTable("media_ratings", {
     table.mediaType,
     table.userId,
   ),
+  index("media_ratings_user_id_idx").on(table.userId),
 ])
 
 export const releaseSubscriptions = pgTable("release_subscriptions", {
@@ -307,6 +321,7 @@ export const releaseSubscriptions = pgTable("release_subscriptions", {
     table.mediaType,
     table.userId,
   ),
+  index("release_subscriptions_user_id_idx").on(table.userId),
 ])
 
 export const notifications = pgTable("notifications", {
@@ -345,6 +360,7 @@ export const mediaReviews = pgTable("media_reviews", {
   uniqueIndex(
     "media_reviews_media_id_media_type_user_id_key",
   ).on(table.mediaId, table.mediaType, table.userId).where(sql`${table.status} != 'DELETED'`),
+  index("media_reviews_user_id_idx").on(table.userId),
 ])
 
 export const mediaReviewsModerationLogs = pgTable("media_reviews_moderation_logs", {

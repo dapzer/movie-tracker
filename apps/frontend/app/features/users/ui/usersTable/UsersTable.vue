@@ -25,29 +25,32 @@ const currentPage = defineModel<number>("currentPage", { default: 1 })
     <UiTable>
       <UiTableHeader>
         <UiTableRow>
-          <UiTableHead :width="300">
+          <UiTableHead :width="260">
             {{ $t("users.table.user") }}
           </UiTableHead>
-          <UiTableHead :width="240">
+          <UiTableHead :width="210">
             {{ $t("users.table.email") }}
           </UiTableHead>
-          <UiTableHead :width="160">
+          <UiTableHead :width="120">
             {{ $t("users.table.roles") }}
           </UiTableHead>
-          <UiTableHead :width="160">
+          <UiTableHead :width="130">
             {{ $t("users.table.signUpMethod") }}
           </UiTableHead>
-          <UiTableHead :width="150">
+          <UiTableHead :width="110">
             {{ $t("users.table.status") }}
           </UiTableHead>
-          <UiTableHead :width="180">
+          <UiTableHead :width="220">
+            {{ $t("users.table.entities") }}
+          </UiTableHead>
+          <UiTableHead :width="150">
+            {{ $t("users.table.lastSeen") }}
+          </UiTableHead>
+          <UiTableHead :width="170">
             {{ $t("users.table.joined") }}
           </UiTableHead>
-          <UiTableHead :width="180">
-            {{ $t("users.table.updated") }}
-          </UiTableHead>
           <UiTableHead
-            :width="120"
+            :width="80"
             align="right"
           >
             {{ $t("users.table.actions") }}
