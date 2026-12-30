@@ -607,6 +607,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "movietracker-postgres"
       },
+      "description": "Users with at least one mutation: media item, custom list, rating, review, release subscription, data import, list/review like or dislike, follow, or recommendation session",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -651,11 +652,11 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) AS value FROM data_imports WHERE processed_at IS NOT NULL",
+          "rawSql": "SELECT COUNT(*) AS value FROM (SELECT ml.user_id FROM media_items mi JOIN media_lists ml ON ml.id = mi.media_list_id UNION SELECT user_id FROM media_lists WHERE is_system = false UNION SELECT user_id FROM media_ratings UNION SELECT user_id FROM media_reviews UNION SELECT user_id FROM release_subscriptions UNION SELECT user_id FROM data_imports UNION SELECT user_id FROM media_list_likes UNION SELECT user_id FROM media_review_likes UNION SELECT user_id FROM media_review_dislikes UNION SELECT follower_id AS user_id FROM user_follows UNION SELECT user_id FROM recommendation_sessions) AS active_users",
           "refId": "A"
         }
       ],
-      "title": "Processed data imports",
+      "title": "Active users",
       "type": "stat"
     },
     {
