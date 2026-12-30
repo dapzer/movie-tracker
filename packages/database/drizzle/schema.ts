@@ -9,12 +9,14 @@ import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -403,4 +405,18 @@ export const mediaReviewDislikes = pgTable("media_review_dislikes", {
     table.mediaReviewId,
     table.userId,
   ),
+])
+
+export const userDailyActivity = pgTable("user_daily_activity", {
+  userId: uuid("user_id").notNull(),
+  activityDate: date("activity_date", { mode: "string" }).notNull(),
+  firstSeenAt: timestamp("first_seen_at", { precision: 3, mode: "date", withTimezone: true }).defaultNow().notNull(),
+  lastSeenAt: timestamp("last_seen_at", { precision: 3, mode: "date", withTimezone: true }).defaultNow().notNull(),
+  lastMutatedAt: timestamp("last_mutated_at", { precision: 3, mode: "date", withTimezone: true }),
+}, table => [
+  primaryKey({ columns: [table.userId, table.activityDate] }),
+  index("user_daily_activity_date_user_idx").on(table.activityDate, table.userId),
+  index("user_daily_activity_date_user_mutated_idx")
+    .on(table.activityDate, table.userId)
+    .where(sql`${table.lastMutatedAt} is not null`),
 ])

@@ -17,6 +17,7 @@ import {
   tvEpisodeWatches,
   tvWatchCycles,
   userBans,
+  userDailyActivity,
   userFollows,
   users,
 } from "./schema"
@@ -56,6 +57,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   dataImports: many(dataImports),
   recommendationSessions: many(recommendationSessions),
   recommendationTokenUsages: many(recommendationTokenUsages),
+  userDailyActivity: many(userDailyActivity),
 }))
 
 export const recommendationSessionsRelations = relations(recommendationSessions, ({ one, many }) => ({
@@ -240,5 +242,12 @@ export const releaseSubscriptionsRelations = relations(releaseSubscriptions, ({ 
   mediaDetail: one(mediaDetails, {
     fields: [releaseSubscriptions.mediaDetailsId],
     references: [mediaDetails.id],
+  }),
+}))
+
+export const userDailyActivityRelations = relations(userDailyActivity, ({ one }) => ({
+  user: one(users, {
+    fields: [userDailyActivity.userId],
+    references: [users.id],
   }),
 }))
