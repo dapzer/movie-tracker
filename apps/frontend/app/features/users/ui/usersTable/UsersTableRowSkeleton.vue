@@ -11,43 +11,44 @@ import { UiUserProfileLinkSkeleton } from "~/shared/ui/UiUserProfileLink"
     </UiTableCell>
     <UiTableCell>
       <UiSkeleton
-        :width="180"
-        is-fixed-width
-      />
-    </UiTableCell>
-    <UiTableCell>
-      <UiSkeleton
-        :width="180"
-        is-fixed-width
-      />
-    </UiTableCell>
-    <UiTableCell>
-      <UiSkeleton
-        :width="80"
-        is-fixed-width
-      />
-    </UiTableCell>
-    <UiTableCell>
-      <UiSkeleton
-        :width="100"
-        is-fixed-width
-      />
-    </UiTableCell>
-    <UiTableCell>
-      <UiSkeleton
-        :width="80"
-        is-fixed-width
-      />
-    </UiTableCell>
-    <UiTableCell>
-      <UiSkeleton
         :width="160"
         is-fixed-width
       />
     </UiTableCell>
     <UiTableCell>
       <UiSkeleton
-        :width="160"
+        :width="70"
+        is-fixed-width
+      />
+    </UiTableCell>
+    <UiTableCell>
+      <UiSkeleton
+        :width="90"
+        is-fixed-width
+      />
+    </UiTableCell>
+    <UiTableCell>
+      <UiSkeleton
+        :width="70"
+        is-fixed-width
+      />
+    </UiTableCell>
+    <UiTableCell>
+      <UiSkeleton
+        :width="180"
+        :height="28"
+        is-fixed-width
+      />
+    </UiTableCell>
+    <UiTableCell>
+      <UiSkeleton
+        :width="110"
+        is-fixed-width
+      />
+    </UiTableCell>
+    <UiTableCell>
+      <UiSkeleton
+        :width="140"
         is-fixed-width
       />
     </UiTableCell>

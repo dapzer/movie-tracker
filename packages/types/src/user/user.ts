@@ -44,11 +44,37 @@ export type UserProfileType = Omit<UserType, "password"> & {
   isBanned: boolean
 }
 
+export interface ManagedUserEntitiesStatsType {
+  mediaListCount: number
+  publicMediaListCount: number
+  mediaItemsCount: number
+  mediaRatingsCount: number
+  releaseSubscriptionsCount: number
+  followersCount: number
+  followingCount: number
+  mediaReviewsCount: number
+  mediaListLikesCount: number
+  mediaListViewsCount: number
+  tvEpisodeWatchesCount: number
+  dataImportsCount: number
+  recommendationSessionsCount: number
+  recommendationTotalTokens: number
+  bansCount: number
+}
+
+export interface ManagedUserActivityType {
+  lastSeenAt: Date | null
+  lastMutatedAt: Date | null
+  activeDaysCount: number
+}
+
 export type ManagedUserType = Pick<
   UserType,
   "id" | "name" | "image" | "roles" | "email" | "signUpMethod" | "createdAt" | "updatedAt"
 > & {
   isBanned: boolean
+  entities: ManagedUserEntitiesStatsType
+  activity: ManagedUserActivityType
 }
 
 export interface UserPaginatedType {

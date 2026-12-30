@@ -155,6 +155,13 @@
       "when": 1798644355568,
       "tag": "0021_user_daily_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798650042961,
+      "tag": "0022_user_management_indexes",
+      "breakpoints": true
     }
   ]
 }

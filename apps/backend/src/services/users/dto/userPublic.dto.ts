@@ -10,6 +10,30 @@ const userPublicSchema = z.object({
   createdAt: zDateTimeString.meta({ format: "date-time", example: "2026-04-28T12:34:56.000Z" }),
 })
 
+const managedUserEntitiesStatsSchema = z.object({
+  mediaListCount: z.number().meta({ example: 3 }),
+  publicMediaListCount: z.number().meta({ example: 1 }),
+  mediaItemsCount: z.number().meta({ example: 42 }),
+  mediaRatingsCount: z.number().meta({ example: 18 }),
+  releaseSubscriptionsCount: z.number().meta({ example: 5 }),
+  followersCount: z.number().meta({ example: 2 }),
+  followingCount: z.number().meta({ example: 4 }),
+  mediaReviewsCount: z.number().meta({ example: 3 }),
+  mediaListLikesCount: z.number().meta({ example: 7 }),
+  mediaListViewsCount: z.number().meta({ example: 15 }),
+  tvEpisodeWatchesCount: z.number().meta({ example: 120 }),
+  dataImportsCount: z.number().meta({ example: 1 }),
+  recommendationSessionsCount: z.number().meta({ example: 2 }),
+  recommendationTotalTokens: z.number().meta({ example: 14500 }),
+  bansCount: z.number().meta({ example: 0 }),
+})
+
+const managedUserActivitySchema = z.object({
+  lastSeenAt: zDateTimeString.nullable().meta({ format: "date-time", example: "2026-04-28T12:34:56.000Z" }),
+  lastMutatedAt: zDateTimeString.nullable().meta({ format: "date-time", example: "2026-04-28T12:30:00.000Z" }),
+  activeDaysCount: z.number().meta({ example: 14 }),
+})
+
 const managedUserSchema = UserDto.schema.pick({
   id: true,
   name: true,
@@ -21,6 +45,8 @@ const managedUserSchema = UserDto.schema.pick({
   updatedAt: true,
 }).extend({
   isBanned: z.boolean().meta({ example: false }),
+  entities: managedUserEntitiesStatsSchema,
+  activity: managedUserActivitySchema,
 })
 
 const managedUserPaginatedSchema = z.object({
