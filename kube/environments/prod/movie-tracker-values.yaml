@@ -5,7 +5,7 @@ frontend:
   replicaCount: 3
   image:
     repository: registry.movie-tracker.app/movie-tracker/frontend
-    tag: "v1.2.0"
+    tag: "v1.3.0"
   resources:
     requests:
       cpu: 100m
