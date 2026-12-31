@@ -238,6 +238,9 @@ importers:
 
   apps/frontend:
     dependencies:
+      '@fingerprintjs/botd':
+        specifier: ^2.0.0
+        version: 2.0.0
       '@nuxt/fonts':
         specifier: 0.14.0
         version: 0.14.0(@netlify/blobs@9.1.2)(db0@0.3.4(drizzle-orm@0.45.1(@opentelemetry/api@1.9.1)(@prisma/client@6.18.0(prisma@6.18.0(magicast@0.5.2)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(pg@8.19.0)(prisma@6.18.0(magicast@0.5.2)(typescript@5.9.3))))(esbuild@0.28.1)(ioredis@5.11.1)(magic-string@1.1.0)(magicast@0.5.2)(oxc-parser@0.140.0)(rolldown@1.2.1)(rollup@4.62.2)(vite@8.2.0(@types/node@24.10.12)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.36.0)(yaml@2.9.0))(webpack@5.106.0(esbuild@0.28.1))

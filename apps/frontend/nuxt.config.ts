@@ -170,8 +170,9 @@ export default defineNuxtConfig({
   umami: {
     id: "43c97acf-6163-4049-bca2-df93a5122d9b",
     host: "https://umami.movie-tracker.app",
-    autoTrack: true,
-    // enabled: process.env.NODE_ENV !== "production",
+    autoTrack: false,
+    ignoreLocalhost: true,
+    domains: ["movie-tracker.app"],
   },
 
   mdc: {

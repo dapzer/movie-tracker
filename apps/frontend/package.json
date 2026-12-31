@@ -12,6 +12,7 @@
     "lint:fix": "eslint --fix"
   },
   "dependencies": {
+    "@fingerprintjs/botd": "2.0.0",
     "@nuxt/fonts": "0.14.0",
     "@sentry/nuxt": "10.69.0",
     "@tanstack/vue-query": "5.101.4",

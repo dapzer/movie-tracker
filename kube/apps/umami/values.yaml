@@ -29,6 +29,7 @@ umami:
   env:
     DATABASE_TYPE: postgresql
     PORT: "3000"
+    CLIENT_IP_HEADER: cf-connecting-ip
   envFrom:
     - secretRef:
         name: umami-secrets
