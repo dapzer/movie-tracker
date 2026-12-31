@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Detect which apps (frontend / backend) changed since the previous SemVer release tag.
+# Detect which apps (frontend / backend / migrations) changed since the previous SemVer release tag.
 
 set -euo pipefail
 
@@ -9,13 +9,13 @@ usage() {
   cat <<'EOF'
 Usage: ./scripts/detect-changed-apps.sh [options]
 
-Detect whether frontend and/or backend need to be rebuilt based on git changes
+Detect whether frontend, backend, and/or migrations need to be rebuilt based on git changes
 since the previous SemVer tag (vMAJOR.MINOR.PATCH).
 
 Options:
   --tag <vX.Y.Z>     Target release tag to evaluate (defaults to HEAD)
-  --force            Skip change detection and mark both apps as changed
-  --github-output    Append outputs (frontend, backend, prev_tag) to $GITHUB_OUTPUT
+  --force            Skip change detection and mark all apps as changed
+  --github-output    Append outputs (frontend, backend, migrations, prev_tag) to $GITHUB_OUTPUT
   -h, --help         Show this help message
 EOF
 }
@@ -73,10 +73,11 @@ semver_lt() {
 }
 
 emit_outputs() {
-  local fe="$1" be="$2" prev="$3" reason="$4"
-  echo "Detected changes (${reason}): frontend=${fe}, backend=${be}, prev_tag=${prev:-none}" >&2
+  local fe="$1" be="$2" mig="$3" prev="$4" reason="$5"
+  echo "Detected changes (${reason}): frontend=${fe}, backend=${be}, migrations=${mig}, prev_tag=${prev:-none}" >&2
   echo "frontend=${fe}"
   echo "backend=${be}"
+  echo "migrations=${mig}"
   echo "prev_tag=${prev}"
   if [[ "${WRITE_GITHUB_OUTPUT}" == "true" ]]; then
     if [[ -z "${GITHUB_OUTPUT:-}" ]]; then
@@ -86,13 +87,14 @@ emit_outputs() {
     {
       echo "frontend=${fe}"
       echo "backend=${be}"
+      echo "migrations=${mig}"
       echo "prev_tag=${prev}"
     } >> "${GITHUB_OUTPUT}"
   fi
 }
 
 if [[ "${FORCE}" == "true" ]]; then
-  emit_outputs "true" "true" "" "forced (--force)"
+  emit_outputs "true" "true" "true" "" "forced (--force)"
   exit 0
 fi
 
@@ -100,7 +102,7 @@ fi
 if [[ -n "${TARGET_TAG}" ]] && git rev-parse -q --verify "refs/tags/${TARGET_TAG}" >/dev/null 2>&1; then
   tag_body="$(git tag -l --format='%(contents)' "${TARGET_TAG}")"
   if [[ "${tag_body}" == *"[rebuild-all]"* ]]; then
-    emit_outputs "true" "true" "" "tag message contains [rebuild-all]"
+    emit_outputs "true" "true" "true" "" "tag message contains [rebuild-all]"
     exit 0
   fi
 fi
@@ -126,12 +128,13 @@ done < <(
 )
 
 if [[ -z "${prev_tag}" ]]; then
-  emit_outputs "true" "true" "" "initial release (no previous SemVer tag)"
+  emit_outputs "true" "true" "true" "" "initial release (no previous SemVer tag)"
   exit 0
 fi
 
 frontend="false"
 backend="false"
+migrations="false"
 lockfile_changed="false"
 workspace_pkg_changed="false"
 
@@ -151,6 +154,15 @@ while IFS= read -r file; do
         workspace_pkg_changed="true"
       fi
       ;;
+    apps/migrations/*)
+      migrations="true"
+      if [[ "${file}" == "apps/migrations/package.json" ]]; then
+        workspace_pkg_changed="true"
+      fi
+      ;;
+    packages/database/drizzle/migrations/*)
+      migrations="true"
+      ;;
     packages/database/*|packages/email-templates/*)
       backend="true"
       if [[ "${file}" == packages/*/package.json ]]; then
@@ -167,6 +179,7 @@ while IFS= read -r file; do
     tsconfig.json|turbo.json|pnpm-workspace.yaml|.dockerignore)
       frontend="true"
       backend="true"
+      migrations="true"
       ;;
     pnpm-lock.yaml)
       lockfile_changed="true"
@@ -174,10 +187,11 @@ while IFS= read -r file; do
   esac
 done < <(git diff --name-only "${prev_tag}..${TARGET_REF}")
 
-# If only pnpm-lock.yaml changed (e.g. lockfile-only dependency bump), rebuild both apps
+# If only pnpm-lock.yaml changed (e.g. lockfile-only dependency bump), rebuild all apps
 if [[ "${lockfile_changed}" == "true" && "${workspace_pkg_changed}" == "false" ]]; then
   frontend="true"
   backend="true"
+  migrations="true"
 fi
 
-emit_outputs "${frontend}" "${backend}" "${prev_tag}" "diff ${prev_tag}..${TARGET_TAG:-HEAD}"
+emit_outputs "${frontend}" "${backend}" "${migrations}" "${prev_tag}" "diff ${prev_tag}..${TARGET_TAG:-HEAD}"

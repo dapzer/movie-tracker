@@ -8,9 +8,10 @@ metadata:
   name: {{ include "app.fullname" $ }}-{{ .name }}
   labels:
     {{- include "app.labels" $ | nindent 4 }}
-  {{- if $.Values.preSyncJob.enabled }}
+  {{- $syncWave := $.Values.syncWave | default (ternary "2" "" $.Values.preSyncJob.enabled) }}
+  {{- if $syncWave }}
   annotations:
-    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-wave: {{ $syncWave | quote }}
   {{- end }}
 spec:
   accessModes:

@@ -94,7 +94,7 @@ SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" \
 ## 4. Safe Data Migration from Docker Swarm
 
 1. Lower DNS TTL to 60s ahead of cutover.
-2. Push built `frontend` and `backend` images to Harbor (`registry.movie-tracker.app/movie-tracker/*`) and update the pinned SHA tags in `kube/environments/prod/movie-tracker-values.yaml`.
+2. Push built `frontend`, `backend`, and `migrations` images to Harbor (`registry.movie-tracker.app/movie-tracker/*`) and update the pinned release tags in `kube/environments/prod/movie-tracker-values.yaml`.
 3. During a brief maintenance window, scale Swarm `backend` to `0` (`docker service scale movie-tracker_backend=0`) so no writes occur.
 4. Export PostgreSQL dumps from Swarm:
    ```bash
@@ -113,5 +113,5 @@ SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" \
    kubectl exec -n umami umami-db-0 -- \
      pg_restore -U umami -d umami --clean --if-exists --no-owner /tmp/umami.dump
    ```
-6. Sync `movie-tracker` and `umami` in Argo CD (the `PreSync` migration job runs Drizzle migrations idempotently), verify via `curl --resolve movie-tracker.app:443:<node1-ip> https://movie-tracker.app`, then switch DNS to Node 1.
+6. Sync `movie-tracker` and `umami` in Argo CD (the sync-wave 1 `migrations` Job runs Drizzle migrations idempotently before `backend`), verify via `curl --resolve movie-tracker.app:443:<node1-ip> https://movie-tracker.app`, then switch DNS to Node 1.
 7. Keep Swarm volumes stopped (not deleted) for 48-72h as a rollback safety net.

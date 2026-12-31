@@ -11,7 +11,7 @@
   "scripts": {
     "build": "dotenv -- turbo run build",
     "dev": "dotenv -- turbo run dev",
-    "predev": "pnpm --filter=database run migrate",
+    "predev": "pnpm --filter=@movie-tracker/database run migrate",
     "lint": "turbo run lint",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
@@ -19,12 +19,10 @@
     "db:push": "dotenv -- turbo db:push",
     "release": "./scripts/release.sh"
   },
-  "dependencies": {
-    "dotenv-cli": "7.4.4",
-    "eslint": "9.39.1"
-  },
   "devDependencies": {
     "@antfu/eslint-config": "4.19.0",
+    "dotenv-cli": "7.4.4",
+    "eslint": "9.39.1",
     "eslint-plugin-format": "1.0.1",
     "turbo": "2.5.6",
     "typescript": "5.9.3"

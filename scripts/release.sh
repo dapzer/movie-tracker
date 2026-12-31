@@ -189,21 +189,33 @@ if [[ -x "${script_dir}/detect-changed-apps.sh" ]]; then
   fi
   fe_changed="false"
   be_changed="false"
+  mig_changed="false"
   while IFS='=' read -r k v; do
     case "${k}" in
       frontend) fe_changed="${v}" ;;
       backend) be_changed="${v}" ;;
+      migrations) mig_changed="${v}" ;;
     esac
   done < <("${script_dir}/detect-changed-apps.sh" "${detect_args[@]}" 2>/dev/null || true)
 
-  if [[ "${fe_changed}" == "true" && "${be_changed}" == "true" ]]; then
-    apps_summary="frontend, backend"
-  elif [[ "${fe_changed}" == "true" ]]; then
-    apps_summary="frontend (backend skipped)"
-  elif [[ "${be_changed}" == "true" ]]; then
-    apps_summary="backend (frontend skipped)"
-  else
+  rebuilt_apps=()
+  skipped_apps=()
+  [[ "${fe_changed}" == "true" ]] && rebuilt_apps+=(frontend) || skipped_apps+=(frontend)
+  [[ "${be_changed}" == "true" ]] && rebuilt_apps+=(backend) || skipped_apps+=(backend)
+  [[ "${mig_changed}" == "true" ]] && rebuilt_apps+=(migrations) || skipped_apps+=(migrations)
+
+  if [[ ${#rebuilt_apps[@]} -eq 0 ]]; then
     apps_summary="none (no app changes since ${latest_tag})"
+  else
+    rebuilt_label="$(printf '%s, ' "${rebuilt_apps[@]}")"
+    rebuilt_label="${rebuilt_label%, }"
+    if [[ ${#skipped_apps[@]} -gt 0 ]]; then
+      skipped_label="$(printf '%s, ' "${skipped_apps[@]}")"
+      skipped_label="${skipped_label%, }"
+      apps_summary="${rebuilt_label} (${skipped_label} skipped)"
+    else
+      apps_summary="${rebuilt_label}"
+    fi
   fi
 fi
 

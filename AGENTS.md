@@ -20,6 +20,7 @@ This document outlines the core conventions, architecture, technologies, and pat
 - **Structure:** Monorepo managed with **pnpm workspaces** (`pnpm@10.29.1`) and **Turborepo**.
   - **`apps/frontend`**: Nuxt 4 web application (Vue 3, TypeScript, TanStack Vue Query, SCSS + CSS Modules, Feature-Sliced Design).
   - **`apps/backend`**: NestJS 11 REST API service (`/api`), Drizzle ORM, PostgreSQL, Redis, Zod (`nestjs-zod`), Scalar OpenAPI docs (`/api/docs`).
+  - **`apps/migrations`**: Standalone PostgreSQL migration runner (`drizzle-orm/node-postgres/migrator`) packaged as its own lightweight Docker image for Kubernetes/Argo CD sync jobs.
   - **`packages/database`**: Drizzle ORM PostgreSQL schema, relations, and SQL migrations (`@movie-tracker/database`).
   - **`packages/types`**: Shared TypeScript domain types, enums, and constants (`@movie-tracker/types`).
   - **`packages/utils`**: Shared pure utilities and `FetchClient` (`@movie-tracker/utils`).
@@ -371,8 +372,8 @@ pnpm release patch # or minor | major | vX.Y.Z (--dry-run supported)
 
 - **Production Release Workflow** ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)):
   - Triggered by SemVer tags `vMAJOR.MINOR.PATCH` (or `workflow_dispatch`).
-  - Runs [`scripts/detect-changed-apps.sh`](scripts/detect-changed-apps.sh) to detect whether `frontend` and/or `backend` changed since the previous SemVer tag (changes in `packages/types` or `packages/utils` trigger both; `packages/database` or `packages/email-templates` trigger `backend`).
-  - Builds and pushes multi-layer cached Docker images (`apps/frontend/Dockerfile`, `apps/backend/Dockerfile`) tagged with both `vX.Y.Z` and `latest`.
+  - Runs [`scripts/detect-changed-apps.sh`](scripts/detect-changed-apps.sh) to detect whether `frontend`, `backend`, and/or `migrations` changed since the previous SemVer tag (changes in `packages/types` or `packages/utils` trigger `frontend` and `backend`; `packages/database/drizzle/migrations` triggers `migrations`; other `packages/database` or `packages/email-templates` changes trigger `backend`).
+  - Builds and pushes multi-layer cached Docker images (`apps/frontend/Dockerfile`, `apps/backend/Dockerfile`, `apps/migrations/Dockerfile`) tagged with both `vX.Y.Z` and `latest`.
   - Runs [`scripts/update-k8s-version.sh`](scripts/update-k8s-version.sh) to bump image tags in [`kube/environments/prod/movie-tracker-values.yaml`](kube/environments/prod/movie-tracker-values.yaml) and commits to `master` for Argo CD sync.
   - Generates release notes via `git-cliff` and publishes a GitHub Release.
 - **Beta Workflow** ([`.github/workflows/deploy-beta.yml`](.github/workflows/deploy-beta.yml)): builds and pushes `frontend` beta image on pushes to `beta`.

@@ -8,11 +8,11 @@ appVersion: "2.1.0-beta"
 dependencies:
   - name: app
     alias: uptrace
-    version: "0.1.2"
+    version: "0.1.3"
     repository: "file://../../charts/app"
   - name: app
     alias: clickhouse
-    version: "0.1.2"
+    version: "0.1.3"
     repository: "file://../../charts/app"
   - name: postgres
     version: "0.1.2"

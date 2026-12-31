@@ -1,5 +1,5 @@
 # Production overrides for Movie Tracker umbrella chart
-# CI updates frontend.image.tag and backend.image.tag to SemVer release tags.
+# CI updates frontend.image.tag, backend.image.tag, and migrations.image.tag to SemVer release tags.
 
 frontend:
   replicaCount: 3
@@ -35,13 +35,17 @@ backend:
       memory: 384Mi
     limits:
       memory: 2Gi
-  preSyncJob:
-    enabled: true
   ingress:
     enabled: true
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt-prod
       traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+migrations:
+  enabled: true
+  image:
+    repository: registry.movie-tracker.app/movie-tracker/migrations
+    tag: "v1.2.0"
 
 dbx:
   enabled: true

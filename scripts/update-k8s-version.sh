@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Update frontend.image.tag and/or backend.image.tag in the production Kubernetes values file.
+# Update frontend.image.tag, backend.image.tag, and/or migrations.image.tag in the production Kubernetes values file.
 
 set -euo pipefail
 
@@ -7,8 +7,8 @@ SEMVER_TAG_REGEX='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 VALUES_FILE="kube/environments/prod/movie-tracker-values.yaml"
 
 usage() {
-  echo "Usage: $0 <vX.Y.Z> [--frontend] [--backend] [values-file]" >&2
-  echo "  If neither --frontend nor --backend is passed, both are updated." >&2
+  echo "Usage: $0 <vX.Y.Z> [--frontend] [--backend] [--migrations] [values-file]" >&2
+  echo "  If none of --frontend, --backend, --migrations is passed, all three are updated." >&2
 }
 
 NEW_TAG=""
@@ -23,6 +23,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --backend)
       TARGETS+=("backend")
+      shift
+      ;;
+    --migrations)
+      TARGETS+=("migrations")
       shift
       ;;
     -h|--help)
@@ -52,7 +56,7 @@ if [[ ${#POSITIONAL[@]} -eq 2 ]]; then
 fi
 
 if [[ ${#TARGETS[@]} -eq 0 ]]; then
-  TARGETS=("frontend" "backend")
+  TARGETS=("frontend" "backend" "migrations")
 fi
 
 if [[ ! "${NEW_TAG}" =~ ${SEMVER_TAG_REGEX} ]]; then

@@ -4,6 +4,7 @@
   "type": "object",
   "properties": {
     "enabled": { "type": "boolean" },
+    "syncWave": { "type": "string" },
     "nameOverride": { "type": "string" },
     "fullnameOverride": { "type": "string" },
     "replicaCount": { "type": "integer", "minimum": 0 },
